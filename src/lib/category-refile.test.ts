@@ -96,3 +96,44 @@ test("the 25 November 2026 refile files are valid", () => {
   assert.deepEqual(validateRefileFiles(real, saved), []);
   assert.equal(real.rows.length, 104);
 });
+
+test("the 5 December 2026 refile files are valid and move 28 listings", () => {
+  const real = JSON.parse(readFileSync("scripts/data/category-refile-2026-12-05.json", "utf8")) as RefileMapping;
+  const saved = JSON.parse(readFileSync("scripts/data/category-refile-2026-12-05.backup.json", "utf8")) as RefileBackup;
+  assert.deepEqual(validateRefileFiles(real, saved), []);
+  assert.equal(real.rows.length, 28);
+  const oldBatch = JSON.parse(readFileSync("scripts/data/category-refile-2026-11-25.json", "utf8")) as RefileMapping;
+  const oldIds = new Set(oldBatch.rows.map((row) => row.id));
+  assert.deepEqual(real.rows.filter((row) => oldIds.has(row.id)), [], "no listing is in both batches");
+  const moves = new Map<string, number>();
+  for (const row of real.rows) moves.set(`${row.from} -> ${row.to}`, (moves.get(`${row.from} -> ${row.to}`) ?? 0) + 1);
+  assert.deepEqual(Object.fromEntries(moves), {
+    "Transport & logistics -> Construction & trades": 13,
+    "Construction & trades -> Funerals & memorials": 8,
+    "Construction & trades -> Tents, chairs & décor": 3,
+    "Food & restaurants -> Home & furniture": 1,
+    "Printing & design -> Fashion & clothing": 1,
+    "Home & furniture -> Construction & trades": 2,
+  });
+});
+
+test("the 5 December batch moves a row only from the expected category and reverts it", () => {
+  const real = JSON.parse(readFileSync("scripts/data/category-refile-2026-12-05.json", "utf8")) as RefileMapping;
+  const saved = JSON.parse(readFileSync("scripts/data/category-refile-2026-12-05.backup.json", "utf8")) as RefileBackup;
+  const start = db(real.rows.map((row) => [row.id, row.from]));
+  const applied = planRefile("apply", real, saved, start);
+  assert.equal(applied.changes.length, 28);
+  assert.equal(buildShouldApply(applied, 28), true);
+  const done = db(real.rows.map((row) => [row.id, row.to]));
+  const again = planRefile("apply", real, saved, done);
+  assert.equal(again.changes.length, 0);
+  assert.equal(again.alreadyDone.length, 28);
+  assert.equal(buildShouldApply(again, 28), false);
+  const changedBySeller = db(real.rows.map((row, index) => [row.id, index === 0 ? "Fashion & clothing" : row.from]));
+  const guarded = planRefile("apply", real, saved, changedBySeller);
+  assert.equal(guarded.changes.length, 27);
+  assert.equal(guarded.skipped.length, 1);
+  const reverted = planRefile("revert", real, saved, done);
+  assert.equal(reverted.changes.length, 28);
+  assert.ok(reverted.changes.every((change) => change.to === real.rows.find((row) => row.id === change.id)?.from));
+});

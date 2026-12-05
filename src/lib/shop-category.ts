@@ -1,4 +1,5 @@
 import { categoriesInText, categoryFromKeys } from "@/lib/nl-query";
+import { shopTextCategories } from "@/lib/shop-category-match";
 import { isProActive, visibleOfferings, type ProFields } from "@/lib/pro";
 import { pickPrimaryShopListing, type ShopListingSignal } from "@/lib/storefront";
 
@@ -22,7 +23,11 @@ export function shopSearchText(input: {
     .join("\n");
 }
 
-/** Listing categories, plus the same keyword and name map used for listing search. */
+/**
+ * Listing categories, plus the categories the shop's own words point to.
+ * The words are read by shop-category-match.ts, which covers every directory category.
+ * Offerings still use the sentence-search keyword map (offeringCategories below).
+ */
 export function shopCategories(input: {
   name: string;
   bio: string;
@@ -33,7 +38,7 @@ export function shopCategories(input: {
   for (const listing of input.listings) {
     if (listing.category) found.add(listing.category);
   }
-  for (const category of categoriesInText(shopSearchText(input))) found.add(category);
+  for (const category of shopTextCategories(input, { hasListings: found.size > 0 })) found.add(category);
   return [...found];
 }
 
@@ -45,8 +50,7 @@ export function displayShopCategory(input: {
 }): string {
   const primary = pickPrimaryShopListing(input.listings);
   if (primary?.category) return primary.category;
-  const text = shopSearchText(input);
-  return categoryFromKeys(text) || categoriesInText(text)[0] || "";
+  return shopTextCategories(input, { hasListings: input.listings.length > 0 })[0] ?? "";
 }
 
 export function offeringCategories(title: string, description: string): string[] {

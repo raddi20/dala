@@ -1,0 +1,282 @@
+{
+  "date": "2026-12-05",
+  "source": "Rangach category audit, 5 Dec 2026 (the 5 December section of the audit Page), approved by Kevin in Evan's chat on 5 Dec at 21:17",
+  "notes": "Listing.category only. Demo (@dala.local) listings are excluded and the script refuses to touch them. Football jerseys go to Fashion & clothing, where Bravos Collection's jerseys already sit. Jarawila Hardware and Timber Yard goes to Construction & trades because there is no separate hardware category.",
+  "rows": [
+    {
+      "entity": "listing",
+      "id": "cmwyjh5is0007jv08dzhfzdag",
+      "title": "Kedowa Stone",
+      "shop": "Felix Building Materials Supply & Logistics",
+      "from": "Transport & logistics",
+      "to": "Construction & trades",
+      "reason": "Building stone, sand, ballast or blocks listed as transport"
+    },
+    {
+      "entity": "listing",
+      "id": "cmwyju63x000ajv08hxi2ixfy",
+      "title": "Kedawa Stone",
+      "shop": "Elly Building Materials Supply Services ( Riat Airport)",
+      "from": "Transport & logistics",
+      "to": "Construction & trades",
+      "reason": "Building stone, sand, ballast or blocks listed as transport"
+    },
+    {
+      "entity": "listing",
+      "id": "cmwylicab0007l107xva883dq",
+      "title": "Quality Mazeras Cut Stones",
+      "shop": "Walter Supplies & Services (Riat Airport)",
+      "from": "Transport & logistics",
+      "to": "Construction & trades",
+      "reason": "Building stone, sand, ballast or blocks listed as transport"
+    },
+    {
+      "entity": "listing",
+      "id": "cmwyjw4db0006jq08wwz48j4x",
+      "title": "Machine Cut Stone",
+      "shop": "Elly Building Materials Supply Services ( Riat Airport)",
+      "from": "Transport & logistics",
+      "to": "Construction & trades",
+      "reason": "Building stone, sand, ballast or blocks listed as transport"
+    },
+    {
+      "entity": "listing",
+      "id": "cmwyk0dc70009jv07ab6xtjdv",
+      "title": "Kendu Bay Stone",
+      "shop": "Elly Building Materials Supply Services ( Riat Airport)",
+      "from": "Transport & logistics",
+      "to": "Construction & trades",
+      "reason": "Building stone, sand, ballast or blocks listed as transport"
+    },
+    {
+      "entity": "listing",
+      "id": "cmwym6wtg0002ju08ee9rxxlg",
+      "title": "Zero Joint Adhesive",
+      "shop": "Walter Supplies & Services (Riat Airport)",
+      "from": "Transport & logistics",
+      "to": "Construction & trades",
+      "reason": "Building stone, sand, ballast or blocks listed as transport"
+    },
+    {
+      "entity": "listing",
+      "id": "cmwynuknn0005kx07k3gi84ok",
+      "title": "Kedawa Building Stones",
+      "shop": "Kirembe Building Materials Supply Services( Riat Airport)",
+      "from": "Transport & logistics",
+      "to": "Construction & trades",
+      "reason": "Building stone, sand, ballast or blocks listed as transport"
+    },
+    {
+      "entity": "listing",
+      "id": "cmwyo6f090004l707mhzqde30",
+      "title": "River Sand",
+      "shop": "Kirembe Building Materials Supply Services( Riat Airport)",
+      "from": "Transport & logistics",
+      "to": "Construction & trades",
+      "reason": "Building stone, sand, ballast or blocks listed as transport"
+    },
+    {
+      "entity": "listing",
+      "id": "cmwyno3ek0001l7077nsrue1x",
+      "title": "Narok Stone",
+      "shop": "Kirembe Building Materials Supply Services( Riat Airport)",
+      "from": "Transport & logistics",
+      "to": "Construction & trades",
+      "reason": "Building stone, sand, ballast or blocks listed as transport"
+    },
+    {
+      "entity": "listing",
+      "id": "cmwyo12ne0004l208uoo4daco",
+      "title": "Quality Mazeras Stones",
+      "shop": "Kirembe Building Materials Supply Services( Riat Airport)",
+      "from": "Transport & logistics",
+      "to": "Construction & trades",
+      "reason": "Building stone, sand, ballast or blocks listed as transport"
+    },
+    {
+      "entity": "listing",
+      "id": "cmwys7vwk0001la088s7wywdl",
+      "title": "Kedawa Stone",
+      "shop": "Nicholas Metal Fabrication & Building Materials Supplies",
+      "from": "Transport & logistics",
+      "to": "Construction & trades",
+      "reason": "Building stone, sand, ballast or blocks listed as transport"
+    },
+    {
+      "entity": "listing",
+      "id": "cmwysjmv60009lg07zjr0714i",
+      "title": "Concrete Block",
+      "shop": "Nicholas Metal Fabrication & Building Materials Supplies",
+      "from": "Transport & logistics",
+      "to": "Construction & trades",
+      "reason": "Building stone, sand, ballast or blocks listed as transport"
+    },
+    {
+      "entity": "listing",
+      "id": "cmwysd5s30006lg07whs1r243",
+      "title": "Quality Ballast Supply and Delivery",
+      "shop": "Nicholas Metal Fabrication & Building Materials Supplies",
+      "from": "Transport & logistics",
+      "to": "Construction & trades",
+      "reason": "Building stone, sand, ballast or blocks listed as transport"
+    },
+    {
+      "entity": "listing",
+      "id": "cmw0ku8td0006jw08uqo4jcdp",
+      "title": "Elegant Terrazzo Grave Construction & Finishing",
+      "shop": "KAGWALA TERRAZOO",
+      "from": "Construction & trades",
+      "to": "Funerals & memorials",
+      "reason": "Grave finishing or tombstone work listed under construction"
+    },
+    {
+      "entity": "listing",
+      "id": "cmweq8vm70008jm089v26r9ui",
+      "title": "Terrazzo Grave Site Finishing",
+      "shop": "KELLY TERRAZO",
+      "from": "Construction & trades",
+      "to": "Funerals & memorials",
+      "reason": "Grave finishing or tombstone work listed under construction"
+    },
+    {
+      "entity": "listing",
+      "id": "cmx7d1of80006jn07y1ungalf",
+      "title": "Grave Tomb Stone Engraving & Inscription Services",
+      "shop": "PESA ITIR TERRAZZO (kicomi)",
+      "from": "Construction & trades",
+      "to": "Funerals & memorials",
+      "reason": "Grave finishing or tombstone work listed under construction"
+    },
+    {
+      "entity": "listing",
+      "id": "cmx7di2uc0001jm07sobwq8b5",
+      "title": "Terrazzo Grave Site Flooring & Finishing",
+      "shop": "PESA ITIR TERRAZZO (kicomi)",
+      "from": "Construction & trades",
+      "to": "Funerals & memorials",
+      "reason": "Grave finishing or tombstone work listed under construction"
+    },
+    {
+      "entity": "listing",
+      "id": "cmx7cvisr0003jn07vyiin279",
+      "title": "Tomb Stone Engraving & Lettering Services",
+      "shop": "PESA ITIR TERRAZZO (kicomi)",
+      "from": "Construction & trades",
+      "to": "Funerals & memorials",
+      "reason": "Grave finishing or tombstone work listed under construction"
+    },
+    {
+      "entity": "listing",
+      "id": "cmx7fwho7000gjn07pt2cew1s",
+      "title": "Terrazo Grave Site Finishing",
+      "shop": "Mercy Odando Terrazo",
+      "from": "Construction & trades",
+      "to": "Funerals & memorials",
+      "reason": "Grave finishing or tombstone work listed under construction"
+    },
+    {
+      "entity": "listing",
+      "id": "cmx7g30gx0007l808p2m27237",
+      "title": "Terrazo Tombstone Engraving Design",
+      "shop": "Mercy Odando Terrazo",
+      "from": "Construction & trades",
+      "to": "Funerals & memorials",
+      "reason": "Grave finishing or tombstone work listed under construction"
+    },
+    {
+      "entity": "listing",
+      "id": "cmx7dcv2u0001l8080uhlesm7",
+      "title": "Terrazzo Grave Flooring & Finishing Services",
+      "shop": "PESA ITIR TERRAZZO (kicomi)",
+      "from": "Construction & trades",
+      "to": "Funerals & memorials",
+      "reason": "Grave finishing or tombstone work listed under construction"
+    },
+    {
+      "entity": "listing",
+      "id": "cmx5qx7ov0001l208quab743x",
+      "title": "Quality Event Tents",
+      "shop": "Brandshine Tent Makers",
+      "from": "Construction & trades",
+      "to": "Tents, chairs & décor",
+      "reason": "Event tents listed under construction"
+    },
+    {
+      "entity": "listing",
+      "id": "cmx5r2qhe0007l808e638v7fs",
+      "title": "White Event Tent with Window Panels",
+      "shop": "Brandshine Tent Makers",
+      "from": "Construction & trades",
+      "to": "Tents, chairs & décor",
+      "reason": "Event tents listed under construction"
+    },
+    {
+      "entity": "listing",
+      "id": "cmx5r5frt000al8087xti1ph9",
+      "title": "White Event Tent with Clear Windows",
+      "shop": "Brandshine Tent Makers",
+      "from": "Construction & trades",
+      "to": "Tents, chairs & décor",
+      "reason": "Event tents listed under construction"
+    },
+    {
+      "entity": "listing",
+      "id": "cmx91zpap000ejp08zqnzv5vu",
+      "title": "Selling",
+      "shop": "Peter Bondo Furniture",
+      "from": "Food & restaurants",
+      "to": "Home & furniture",
+      "reason": "A coffee table listed under food"
+    },
+    {
+      "entity": "listing",
+      "id": "cmx3724460004jp07e3sv6xuz",
+      "title": "Quality Football Jerseys & Sportswear",
+      "shop": "De Mabior jersey shop Obunga ( printing& Branding)",
+      "from": "Printing & design",
+      "to": "Fashion & clothing",
+      "reason": "Ready-made football jerseys listed under printing"
+    },
+    {
+      "entity": "listing",
+      "id": "cmwf9rt8h0004l807t7vi5yaz",
+      "title": "JARAWILA HARDWARE AND TIMBER YARD",
+      "shop": "JARAWILA HARDWARE AND TIMBER YARD",
+      "from": "Home & furniture",
+      "to": "Construction & trades",
+      "reason": "A hardware and timber yard listed under furniture"
+    },
+    {
+      "entity": "listing",
+      "id": "cmwf9t7q80001kw07wxikg19i",
+      "title": "JARAWILA HARDWARE AND TIMBER YARD JARAWILA HARDWARE AND TIMBER YARD",
+      "shop": "JARAWILA HARDWARE AND TIMBER YARD",
+      "from": "Home & furniture",
+      "to": "Construction & trades",
+      "reason": "A hardware and timber yard listed under furniture"
+    }
+  ],
+  "notChanged": [
+    {
+      "entity": "listing",
+      "id": "cmx5qzwg80004l80836oodptw",
+      "title": "Quality Car Shade Tents",
+      "shop": "Brandshine Tent Makers",
+      "reason": "A car shade is a structure, not an event tent. The audit counted three event tents."
+    },
+    {
+      "entity": "listing",
+      "id": "cmx7fkzvn0001ia08pp0xeir5",
+      "title": "Quality Terrazo",
+      "shop": "Mercy Odando Terrazo",
+      "reason": "Terrazzo supplies, not clearly grave work. The audit named the grave and tombstone listings only."
+    },
+    {
+      "entity": "listing",
+      "id": "cmwlzummg0004jg08bvanixbu",
+      "title": "Canopy Tents Installation",
+      "shop": "Marcos Automative Services",
+      "reason": "Not in the audit's list of 28."
+    }
+  ]
+}
