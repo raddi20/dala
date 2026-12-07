@@ -1,0 +1,118 @@
+{
+  "takenAt": "2026-12-05T21:29:00+01:00",
+  "source": "The category each of the 28 listings shows on its public page on https://www.rangach.co.ke (breadcrumb), read again on 5 Dec 2026 before this PR. The production database was not reachable from the build box, so this is not a database read. The apply step prints the database's own before-values to the deploy log as a second backup, and moves a row only while the database still holds the 'from' value in the mapping.",
+  "rows": [
+    {
+      "id": "cmwyjh5is0007jv08dzhfzdag",
+      "category": "Transport & logistics"
+    },
+    {
+      "id": "cmwyju63x000ajv08hxi2ixfy",
+      "category": "Transport & logistics"
+    },
+    {
+      "id": "cmwylicab0007l107xva883dq",
+      "category": "Transport & logistics"
+    },
+    {
+      "id": "cmwyjw4db0006jq08wwz48j4x",
+      "category": "Transport & logistics"
+    },
+    {
+      "id": "cmwyk0dc70009jv07ab6xtjdv",
+      "category": "Transport & logistics"
+    },
+    {
+      "id": "cmwym6wtg0002ju08ee9rxxlg",
+      "category": "Transport & logistics"
+    },
+    {
+      "id": "cmwynuknn0005kx07k3gi84ok",
+      "category": "Transport & logistics"
+    },
+    {
+      "id": "cmwyo6f090004l707mhzqde30",
+      "category": "Transport & logistics"
+    },
+    {
+      "id": "cmwyno3ek0001l7077nsrue1x",
+      "category": "Transport & logistics"
+    },
+    {
+      "id": "cmwyo12ne0004l208uoo4daco",
+      "category": "Transport & logistics"
+    },
+    {
+      "id": "cmwys7vwk0001la088s7wywdl",
+      "category": "Transport & logistics"
+    },
+    {
+      "id": "cmwysjmv60009lg07zjr0714i",
+      "category": "Transport & logistics"
+    },
+    {
+      "id": "cmwysd5s30006lg07whs1r243",
+      "category": "Transport & logistics"
+    },
+    {
+      "id": "cmw0ku8td0006jw08uqo4jcdp",
+      "category": "Construction & trades"
+    },
+    {
+      "id": "cmweq8vm70008jm089v26r9ui",
+      "category": "Construction & trades"
+    },
+    {
+      "id": "cmx7d1of80006jn07y1ungalf",
+      "category": "Construction & trades"
+    },
+    {
+      "id": "cmx7di2uc0001jm07sobwq8b5",
+      "category": "Construction & trades"
+    },
+    {
+      "id": "cmx7cvisr0003jn07vyiin279",
+      "category": "Construction & trades"
+    },
+    {
+      "id": "cmx7fwho7000gjn07pt2cew1s",
+      "category": "Construction & trades"
+    },
+    {
+      "id": "cmx7g30gx0007l808p2m27237",
+      "category": "Construction & trades"
+    },
+    {
+      "id": "cmx7dcv2u0001l8080uhlesm7",
+      "category": "Construction & trades"
+    },
+    {
+      "id": "cmx5qx7ov0001l208quab743x",
+      "category": "Construction & trades"
+    },
+    {
+      "id": "cmx5r2qhe0007l808e638v7fs",
+      "category": "Construction & trades"
+    },
+    {
+      "id": "cmx5r5frt000al8087xti1ph9",
+      "category": "Construction & trades"
+    },
+    {
+      "id": "cmx91zpap000ejp08zqnzv5vu",
+      "category": "Food & restaurants"
+    },
+    {
+      "id": "cmx3724460004jp07e3sv6xuz",
+      "category": "Printing & design"
+    },
+    {
+      "id": "cmwf9rt8h0004l807t7vi5yaz",
+      "category": "Home & furniture"
+    },
+    {
+      "id": "cmwf9t7q80001kw07wxikg19i",
+      "category": "Home & furniture"
+    }
+  ]
+}

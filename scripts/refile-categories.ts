@@ -1,5 +1,5 @@
 /**
- * One-off listing category refile from the 25 November 2026 category audit.
+ * One-off listing category refiles from the Rangach category audits.
  *
  *   npm run refile:categories                 dry run: reads the database, prints the plan, writes nothing
  *   npm run refile:categories -- --apply      changes Listing.category for the planned rows, in one transaction
@@ -7,6 +7,8 @@
  *   npm run refile:categories -- --snapshot <file.json>
  *                                             dry run against a saved list of { id, category, demo } instead of the database
  *   --build                                   the deploy step: applies only on a production build, and only the first time
+ *   --batch <date>                            which audit's mapping and backup to use. Default: the newest (2026-12-05).
+ *                                             2026-11-25 is the first refile (104 rows, already applied).
  *
  * Only the category column changes. Titles, prices, photos, owners and updatedAt are left as they are.
  * A row changes only while it still holds the expected value, so reruns are safe.
@@ -28,23 +30,32 @@ import {
 } from "../src/lib/category-refile";
 
 const DATA = path.join(process.cwd(), "scripts", "data");
-const MAPPING_FILE = path.join(DATA, "category-refile-2026-11-25.json");
-const BACKUP_FILE = path.join(DATA, "category-refile-2026-11-25.backup.json");
+const BATCHES = ["2026-11-25", "2026-12-05"] as const;
+const DEFAULT_BATCH = "2026-12-05";
 
-type Args = { apply: boolean; revert: boolean; build: boolean; snapshot: string };
+function batchFiles(batch: string) {
+  return {
+    mapping: path.join(DATA, `category-refile-${batch}.json`),
+    backup: path.join(DATA, `category-refile-${batch}.backup.json`),
+  };
+}
+
+type Args = { apply: boolean; revert: boolean; build: boolean; snapshot: string; batch: string };
 
 function parseArgs(argv: string[]): Args {
-  const args: Args = { apply: false, revert: false, build: false, snapshot: "" };
+  const args: Args = { apply: false, revert: false, build: false, snapshot: "", batch: DEFAULT_BATCH };
   for (let index = 0; index < argv.length; index += 1) {
     const value = argv[index];
     if (value === "--apply") args.apply = true;
     else if (value === "--revert") args.revert = true;
     else if (value === "--build") args.build = true;
     else if (value === "--snapshot") args.snapshot = argv[++index] ?? "";
+    else if (value === "--batch") args.batch = argv[++index] ?? "";
     else throw new Error(`Unknown option ${value}`);
   }
   const writes = [args.apply, args.revert, args.build].filter(Boolean).length;
   if (writes > 1) throw new Error("Use only one of --apply, --revert or --build.");
+  if (!(BATCHES as readonly string[]).includes(args.batch)) throw new Error(`Unknown batch "${args.batch}". Use one of: ${BATCHES.join(", ")}.`);
   if (args.snapshot && writes > 0) throw new Error("--snapshot is a dry run only.");
   return args;
 }
@@ -53,8 +64,8 @@ function readJson<T>(file: string): T {
   return JSON.parse(readFileSync(file, "utf8")) as T;
 }
 
-function printPlan(plan: RefilePlan, total: number, label: string) {
-  console.log(`${label}: ${plan.mode}, ${total} rows in the mapping.`);
+function printPlan(plan: RefilePlan, total: number, label: string, batch: string) {
+  console.log(`${label}: batch ${batch}, ${plan.mode}, ${total} rows in the mapping.`);
   console.log(`  to change:    ${plan.changes.length}`);
   console.log(`  already done: ${plan.alreadyDone.length}`);
   console.log(`  skipped:      ${plan.skipped.length}`);
@@ -85,8 +96,9 @@ async function writePlan(prisma: PrismaClient, plan: RefilePlan) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const mapping = readJson<RefileMapping>(MAPPING_FILE);
-  const backup = readJson<RefileBackup>(BACKUP_FILE);
+  const files = batchFiles(args.batch);
+  const mapping = readJson<RefileMapping>(files.mapping);
+  const backup = readJson<RefileBackup>(files.backup);
   const problems = validateRefileFiles(mapping, backup);
   if (problems.length > 0) {
     for (const line of problems) console.error(`  ${line}`);
@@ -103,7 +115,7 @@ async function main() {
         { id: row.id, category: row.category, ownerEmail: String(row.demo) === "true" || String(row.demo) === "True" ? "demo@dala.local" : "" },
       ]),
     );
-    printPlan(planRefile(mode, mapping, backup, current), total, `Dry run from ${path.basename(args.snapshot)}`);
+    printPlan(planRefile(mode, mapping, backup, current), total, `Dry run from ${path.basename(args.snapshot)}`, args.batch);
     return;
   }
 
@@ -117,7 +129,7 @@ async function main() {
     const current = await readCurrent(prisma, mapping.rows.map((row) => row.id));
     const plan = planRefile(mode, mapping, backup, current);
     const write = args.apply || args.revert || (args.build && buildShouldApply(plan, total));
-    printPlan(plan, total, write ? "Category refile" : "Category refile dry run (no writes)");
+    printPlan(plan, total, write ? "Category refile" : "Category refile dry run (no writes)", args.batch);
     if (args.build && !write) {
       console.log(
         `Category refile: only ${plan.changes.length} of ${total} rows still hold their old category, so this build only reports. The deploy step writes only on the first deploy, while most rows are unchanged.`,
