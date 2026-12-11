@@ -153,7 +153,7 @@ export default async function ListingsPage({
         label={uiText(lang, "home_search_label")}
         lang={lang}
         sheet={
-          <FilterSheet active={sheetActive} closeHref={closeHref} lang={lang}>
+          <FilterSheet active={sheetActive} closeHref={closeHref} lang={lang} tour="filters">
             <ListingFilterForm
               action="/listings"
               clearHref="/listings"

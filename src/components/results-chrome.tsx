@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { FilterSheet } from "@/components/filter-sheet";
+
+export { FilterSheet };
 import type { ReactNode } from "react";
 import { CategoryOptions } from "@/components/category-options";
-import { btnPrimary, btnSecondary, chipActiveClass, chipClass, fieldClass } from "@/components/ui";
+import { btnPrimary, btnSecondary, chipClass, fieldClass } from "@/components/ui";
 import { HOME_ASK_PLACEHOLDER } from "@/lib/home-prompts";
 import { LISTING_TYPES, canonicalCity } from "@/lib/constants";
 import { TownOptions } from "@/components/town-options";
@@ -63,43 +66,6 @@ export function ResultsSearchBar({
         </div>
       </div>
     </div>
-  );
-}
-
-export function FilterSheet({
-  active,
-  closeHref,
-  children,
-  lang = "en",
-}: {
-  active: boolean;
-  closeHref: string;
-  children: ReactNode;
-  lang?: Lang;
-}) {
-  return (
-    <details className="filter-sheet shrink-0">
-      <summary data-tour="filters" className={active ? chipActiveClass : chipClass}>
-        <span className="inline-flex items-center gap-1">
-          {uiText(lang, "filters")}
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 fill-current">
-            <path d="M4 6h16v2H4V6zm3 5h10v2H7v-2zm2 5h6v2H9v-2z" />
-          </svg>
-        </span>
-      </summary>
-      <div className="filter-sheet-layer">
-        <a className="filter-sheet-scrim" href={closeHref} aria-label={uiText(lang, "close_filters")} />
-        <div className="filter-sheet-panel" role="dialog" aria-label={uiText(lang, "filters")}>
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="font-serif text-xl text-navy">{uiText(lang, "filters")}</h2>
-            <a href={closeHref} className="text-sm font-semibold text-gold-d">
-              {uiText(lang, "close")}
-            </a>
-          </div>
-          {children}
-        </div>
-      </div>
-    </details>
   );
 }
 

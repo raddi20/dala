@@ -5,6 +5,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ShopBadgeNotes } from "@/components/badges";
+import { FilterSheet } from "@/components/filter-sheet";
 import { JsonLd } from "@/components/json-ld";
 import { effectiveBranches } from "@/lib/shop-branches";
 import { breadcrumbJsonLd, shopBranchesJsonLd } from "@/lib/seo";
@@ -438,24 +439,23 @@ export default async function StorefrontPage({ params, searchParams }: Props) {
         {place ? <p className="mt-1 text-sm text-muted">{place}</p> : null}
         {trust ? (
           shopBadges.phoneVerified || shopBadges.locationVerified || shopBadges.businessVerified ? (
-            <details className="filter-sheet mt-1">
-              <summary className="inline-flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold text-navy marker:content-none [&::-webkit-details-marker]:hidden">
-                {trust}
-                <span aria-hidden="true"> ›</span>
-              </summary>
-              <div className="filter-sheet-layer">
-                <a className="filter-sheet-scrim" href={shopHref} aria-label={uiText(lang, "close_checks")} />
-                <div className="filter-sheet-panel" role="dialog" aria-label={uiText(lang, "checked_by")}>
-                  <div className="mb-3 flex items-center justify-between gap-3">
-                    <h2 className="font-serif text-xl text-navy">{uiText(lang, "checked_by")}</h2>
-                    <a href={shopHref} className="text-sm font-semibold text-gold-d">
-                      {uiText(lang, "close")}
-                    </a>
-                  </div>
-                  <ShopBadgeNotes flags={shopBadges} events={shop.badgeEvents} />
-                </div>
-              </div>
-            </details>
+            <FilterSheet
+              active={false}
+              closeHref={shopHref}
+              lang={lang}
+              label={uiText(lang, "checked_by")}
+              closeLabel={uiText(lang, "close_checks")}
+              detailsClassName="filter-sheet mt-1"
+              summaryClassName="inline-flex min-h-11 cursor-pointer list-none items-center text-sm font-semibold text-navy marker:content-none [&::-webkit-details-marker]:hidden"
+              summary={
+                <>
+                  {trust}
+                  <span aria-hidden="true"> ›</span>
+                </>
+              }
+            >
+              <ShopBadgeNotes flags={shopBadges} events={shop.badgeEvents} />
+            </FilterSheet>
           ) : (
             <p className="mt-1 text-sm font-semibold text-navy">{trust}</p>
           )
