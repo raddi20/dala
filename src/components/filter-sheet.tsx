@@ -119,6 +119,8 @@ export function FilterSheet({
   const layer = (
     <div className={`filter-sheet-layer${open ? " is-open" : ""}`}>
       <noscript>
+        {/* Without JavaScript the buttons cannot close the sheet, so hide them and show the fallback links. */}
+        <style>{".filter-sheet-close,button.filter-sheet-scrim{display:none!important}"}</style>
         <a className="filter-sheet-scrim" href={closeHref} aria-label={closeLabel ?? uiText(lang, "close_filters")} />
       </noscript>
       <button
