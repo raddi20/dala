@@ -212,11 +212,14 @@ h3,
   display: none;
 }
 
-.filter-sheet > .filter-sheet-layer {
+.filter-sheet-layer {
   display: none;
 }
 
-.filter-sheet[open] > .filter-sheet-layer {
+/* In place before hydration, or with JavaScript off. */
+.filter-sheet[open] > .filter-sheet-layer,
+/* Moved to <body> while open, so the sheet is above the bottom nav (z-index 40). */
+.filter-sheet-layer.is-open {
   display: block;
   position: fixed;
   inset: 0;
@@ -226,7 +229,11 @@ h3,
 .filter-sheet-scrim {
   position: absolute;
   inset: 0;
+  width: 100%;
+  border: 0;
+  padding: 0;
   background: rgb(20 26 36 / 0.45);
+  cursor: default;
 }
 
 .filter-sheet-panel {
@@ -234,12 +241,60 @@ h3,
   right: 0;
   bottom: 0;
   left: 0;
-  max-height: min(85dvh, 40rem);
-  overflow: auto;
+  display: flex;
+  max-height: min(88dvh, 40rem);
+  flex-direction: column;
+  overflow: hidden;
   border-radius: 16px 16px 0 0;
   background: var(--color-card);
-  padding: 1rem 1rem calc(4.5rem + env(safe-area-inset-bottom));
+  padding: 1rem 1rem 0;
   box-shadow: 0 -12px 40px rgb(20 26 36 / 0.18);
+}
+
+.filter-sheet-head {
+  flex: none;
+}
+
+.filter-sheet-close {
+  min-height: 2.75rem;
+  margin: -0.5rem -0.5rem -0.5rem 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  padding: 0.5rem;
+  cursor: pointer;
+}
+
+.filter-sheet-close:focus-visible,
+.filter-sheet-panel :focus-visible {
+  outline: 2px solid var(--color-gold-d, #a06f12);
+  outline-offset: 2px;
+}
+
+/* The fields scroll; the title and Close stay put. */
+.filter-sheet-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Short phones: let the sheet use nearly the whole screen so the checkboxes are not hidden behind the pinned buttons. */
+@media (max-width: 767px) {
+  .filter-sheet-panel {
+    max-height: calc(100dvh - 0.75rem);
+  }
+}
+
+/* Apply filters and Clear stay pinned to the bottom of the sheet, above the home indicator. */
+.filter-sheet-body form > div:last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 0 -1rem;
+  border-top: 1px solid var(--color-line, #e6e0d4);
+  background: var(--color-card);
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 .page-shell {

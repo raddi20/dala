@@ -90,7 +90,7 @@ export function ShopsDirectory({
         label={uiText(lang, "search_shops_label")}
         lang={lang}
         sheet={
-          <FilterSheet active={sheetActive} closeHref={closeHref} lang={lang}>
+          <FilterSheet active={sheetActive} closeHref={closeHref} lang={lang} tour="filters">
             <ShopFilterForm
               action="/shops"
               clearHref="/shops"
