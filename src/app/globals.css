@@ -489,14 +489,8 @@ html[data-tour-invite="dot"] .tour-invite-dot {
   }
 }
 
-/* Catalogue pages: the last row can rest above Sulwe, including the home indicator. */
-.dock-scroll-pad {
-  padding-bottom: calc(92px + 16px + env(safe-area-inset-bottom, 0px));
-}
-
 @media print {
-  .page-shell,
-  .dock-scroll-pad {
+  .page-shell {
     min-height: 0;
     padding-bottom: 0;
   }
