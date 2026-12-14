@@ -76,7 +76,8 @@ test("the invite card renders both buttons, in English and Dholuo, above Sulwe a
   assert.match(css, /html\[data-tour-invite="dot"\] \.tour-invite-dot \{[^}]*display: grid/);
   assert.match(css, /html\[data-sulwe-yield="1"\] \.sulwe-dock \{[^}]*opacity: 0/);
   assert.match(css, /html\[data-sulwe-yield="1"\] \.sulwe-dock \{[^}]*pointer-events: none/);
-  assert.match(css, /\.dock-scroll-pad \{[^}]*92px \+ 16px \+ env\(safe-area-inset-bottom, 0px\)/);
+  // The page shell already reserves room under the footer for Sulwe. Padding the catalogue pages as well left a blank stretch above the footer.
+  assert.doesNotMatch(css, /dock-scroll-pad/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.sulwe-dock \{\s*transition: none;/);
   const card = renderToStaticMarkup(createElement(TourPromptCard, { lang: "en", withSulwe: false, onYes: noop, onNo: noop }));
   assert.match(card, /data-tour-prompt="card"/);
