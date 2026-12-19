@@ -135,7 +135,7 @@ test("share metadata uses an absolute URL, card size, and twitter large image", 
   assert.equal(OG_IMAGE.height, 630);
 });
 
-test("a public photo is the preview, and hidden or unpublished content is omitted", () => {
+test("a shop preview is always the generated 1200x630 card, and hidden or unpublished content is omitted", () => {
   const photo = "https://images.unsplash.com/photo-1?auto=format&w=1200";
   const shop = shopPreviewImage({
     origin,
@@ -145,8 +145,9 @@ test("a public photo is the preview, and hidden or unpublished content is omitte
     bannerUrl: photo,
     avatarUrl: "",
   });
-  assert.equal(shop?.generated, false);
-  assert.equal(shop?.url, photo);
+  // The cover or logo is drawn into the card. It is never the raw og:image, which can be square or WebP.
+  assert.equal(shop?.generated, true);
+  assert.equal(shop?.url, `${origin}/b/okello-and-co/opengraph-image`);
   const plain = shopPreviewImage({
     origin,
     slug: "mama-atieno",

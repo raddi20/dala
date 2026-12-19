@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ShopStatusKit } from "@/components/shop-status-kit";
 import { SellerShareTool, type ShareChoice } from "@/components/seller-share-tool";
 import { SellerVisibilityChecklist } from "@/components/seller-visibility-checklist";
 import { cardClass, sectionTitleClass } from "@/components/ui";
 import { defaultSiteUrl } from "@/lib/brand";
+import { loadShopStatusKit } from "@/lib/og-load";
 import { prisma } from "@/lib/prisma";
 import { publicOrigin } from "@/lib/payments/origin";
 import { buildVisibilityChecklist } from "@/lib/seller-share/checklist";
+import { statusKitCaption, statusKitUrl } from "@/lib/seller-share/status-kit";
 import { handlesFromShop, missingHandleKeys } from "@/lib/seller-share/handles";
 import { whatsappShareLink } from "@/lib/whatsapp";
 import { requireUser } from "@/lib/session";
@@ -42,6 +45,8 @@ export default async function AccountSharePage() {
     select: { id: true, title: true, description: true, photoUrl: true, city: true, priceLabel: true },
     take: 30,
   });
+
+  const kit = storefront?.published ? await loadShopStatusKit(storefront.slug) : null;
 
   const handles = handlesFromShop({
     instagramHandle: storefront?.instagramHandle,
@@ -145,6 +150,15 @@ export default async function AccountSharePage() {
             Publish
           </Link>
         </section>
+      ) : null}
+
+      {storefront?.published && kit ? (
+        <ShopStatusKit
+          slug={kit.slug}
+          name={kit.name}
+          caption={statusKitCaption(kit, statusKitUrl(origin, kit.slug))}
+          cardPath={`/b/${encodeURIComponent(kit.slug)}/status-card`}
+        />
       ) : null}
 
       <SellerShareTool choices={choices} handles={handles} cardPath="/account/share/card" />

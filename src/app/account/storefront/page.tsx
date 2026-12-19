@@ -160,6 +160,11 @@ export default async function ManageStorefrontPage({
           <Link href={`/b/${shop.slug}/sticker`} className="text-lake-dark hover:text-lake">
             Print sticker
           </Link>
+          {shop.published ? (
+            <Link href={`/b/${shop.slug}/share`} className="text-lake-dark hover:text-lake">
+              WhatsApp status kit
+            </Link>
+          ) : null}
           <Link href="/account/share" className="text-lake-dark hover:text-lake">
             Share &amp; promote
           </Link>
