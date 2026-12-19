@@ -3,6 +3,7 @@ import { isCategory } from "@/lib/categories";
 import { isPublicDemoHidden } from "@/lib/demo-visibility";
 import { brandOgModel, categoryOgModel, listingOgModel, occasionOgModel, shopOgModel } from "@/lib/og-model";
 import { prisma } from "@/lib/prisma";
+import { publicImageUrl } from "@/lib/share-metadata";
 import { shopSignals } from "@/lib/storefront";
 import { isProActive } from "@/lib/pro";
 import { shopVideoIsPublic } from "@/lib/video/machine";
@@ -94,4 +95,29 @@ export function loadCategoryOg(name: string) {
   }
   if (!isCategory(category)) return null;
   return categoryOgModel(brand, category);
+}
+
+/** A public shop, for the WhatsApp status kit. Null when the shop is a draft, hidden, suspended or a hidden demo. */
+export async function loadShopStatusKit(slug: string) {
+  const shop = await prisma.storefront.findUnique({
+    where: { slug },
+    select: {
+      slug: true,
+      published: true,
+      hidden: true,
+      userId: true,
+      bannerUrl: true,
+      user: { select: { name: true, email: true, city: true, avatarUrl: true, verifiedPro: true, verifiedProUntil: true, suspended: true } },
+    },
+  });
+  if (!shop?.published || shop.hidden || shop.user.suspended || isPublicDemoHidden(shop.user.email)) return null;
+  const signals = await shopSignals(shop.userId);
+  const cover = isProActive(shop.user) ? publicImageUrl(shop.bannerUrl) : "";
+  return {
+    slug: shop.slug,
+    name: shop.user.name.trim() || "Shop",
+    town: shop.user.city.trim(),
+    category: signals.category.trim(),
+    photoUrl: cover || publicImageUrl(shop.user.avatarUrl),
+  };
 }

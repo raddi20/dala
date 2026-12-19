@@ -159,10 +159,8 @@ export function shopPreviewImage(input: {
       contentType: "image/jpeg" as const,
     };
   }
-  const cover = input.verifiedPro ? publicImageUrl(input.bannerUrl) : "";
-  const logo = publicImageUrl(input.avatarUrl);
-  const photo = cover || logo;
-  if (photo) return { url: photo, generated: false as const, contentType: null };
+  // Always the generated card: a real 1200x630 PNG with the shop name, town and category, and the cover or
+  // logo drawn into it. A raw logo or cover is often square or WebP, which WhatsApp scales badly or skips.
   return {
     url: absoluteUrl(input.origin, `/b/${encodeURIComponent(input.slug)}/opengraph-image`),
     generated: true as const,

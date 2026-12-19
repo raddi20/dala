@@ -735,6 +735,12 @@ export default async function StorefrontPage({ params, searchParams }: Props) {
         )}
       </section>
 
+      <p className="text-sm">
+        <Link href={`/b/${shop.slug}/share`} className="font-semibold text-lake-dark hover:text-lake">
+          {isOwner ? "Share your shop: WhatsApp status card" : "Share this shop: WhatsApp status card"}
+        </Link>
+      </p>
+
       {viewer && !isOwner ? (
         <details className={`${cardClass} p-4`}>
           <summary className="cursor-pointer text-sm font-semibold">{uiText(lang, "report_shop")}</summary>

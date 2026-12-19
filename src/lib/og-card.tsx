@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import sharp from "sharp";
 import { ogPhotoSource } from "@/lib/image-hosts";
 import type { OgCardModel } from "@/lib/og-model";
 import { OG_IMAGE } from "@/lib/share-metadata";
@@ -109,42 +110,53 @@ export function OgCard({ brand, kicker, title, subtitle, photoUrl, showPlay }: O
   );
 }
 
-function inlinePublicFile(urlPath: string) {
-  if (!urlPath.startsWith("/mock/")) return "";
-  const relative = urlPath.replace(/^\/+/, "");
-  if (relative.includes("..")) return "";
-  try {
-    const bytes = readFileSync(join(process.cwd(), "public", relative));
-    if (bytes.byteLength < 32 || bytes.byteLength > 4_500_000) return "";
-    const type = relative.endsWith(".png") ? "image/png" : "image/jpeg";
-    return `data:${type};base64,${bytes.toString("base64")}`;
-  } catch {
-    return "";
-  }
-}
-
-async function inlineImage(url: string) {
+/**
+ * A photo as a PNG/JPEG data URI the card renderer can draw.
+ * next/og cannot decode WebP, and shop logos and covers are often WebP, so every photo is re-encoded
+ * (and cropped to the box it fills) with sharp. Anything that cannot be fetched or decoded gives "".
+ */
+export async function inlineImage(url: string, width: number = 520, height: number = OG_IMAGE.height) {
   const source = ogPhotoSource(url);
   if (!source) return "";
-  if (source.startsWith("/")) return inlinePublicFile(source);
   try {
-    const response = await fetch(source, {
-      headers: { Accept: "image/*", "User-Agent": "RangachLinkPreview/1.0" },
-      signal: AbortSignal.timeout(5000),
-      redirect: "manual",
-    });
-    if (response.status >= 300 && response.status < 400) return "";
-    if (!response.ok) return "";
-    const type = (response.headers.get("content-type") ?? "").split(";")[0]?.trim() ?? "";
-    if (!type.startsWith("image/")) return "";
-    const bytes = await response.arrayBuffer();
+    let bytes: Buffer;
+    if (source.startsWith("/")) {
+      const relative = source.replace(/^\/+/, "");
+      if (relative.includes("..")) return "";
+      bytes = readFileSync(join(process.cwd(), "public", relative));
+    } else {
+      const response = await fetch(source, {
+        headers: { Accept: "image/*", "User-Agent": "RangachLinkPreview/1.0" },
+        signal: AbortSignal.timeout(5000),
+        redirect: "manual",
+      });
+      if (response.status >= 300 && response.status < 400) return "";
+      if (!response.ok) return "";
+      const type = (response.headers.get("content-type") ?? "").split(";")[0]?.trim() ?? "";
+      if (!type.startsWith("image/")) return "";
+      bytes = Buffer.from(await response.arrayBuffer());
+    }
     if (bytes.byteLength < 32 || bytes.byteLength > 4_500_000) return "";
-    return `data:${type};base64,${Buffer.from(bytes).toString("base64")}`;
+    const jpeg = await sharp(bytes, { failOn: "none" })
+      .rotate()
+      .resize(width, height, { fit: "cover" })
+      .jpeg({ quality: 82, mozjpeg: true })
+      .toBuffer();
+    return `data:image/jpeg;base64,${jpeg.toString("base64")}`;
   } catch {
     return "";
   }
 }
 
+const PNG_HEADERS = {
+  "Content-Type": "image/png",
+  "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+} as const;
+
+/**
+ * Draws the card. ImageResponse reports a bad photo only when its body is read, so the PNG is read here
+ * and a failed draw is repeated without the photo. A preview then never turns into a 500.
+ */
 export async function renderOgCard(model: OgCardModel) {
   const photo = model.photoUrl ? await inlineImage(model.photoUrl) : "";
   const draw = (photoUrl: string) =>
@@ -152,10 +164,12 @@ export async function renderOgCard(model: OgCardModel) {
       width: OG_IMAGE.width,
       height: OG_IMAGE.height,
     });
-  if (!photo) return draw("");
-  try {
-    return draw(photo);
-  } catch {
-    return draw("");
+  if (photo) {
+    try {
+      return new Response(await draw(photo).arrayBuffer(), { headers: PNG_HEADERS });
+    } catch {
+      // fall through to the plain card
+    }
   }
+  return new Response(await draw("").arrayBuffer(), { headers: PNG_HEADERS });
 }
