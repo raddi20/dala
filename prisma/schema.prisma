@@ -825,3 +825,51 @@ model CommunitySetting {
   pauseNote     String   @default("")
   updatedAt     DateTime @updatedAt
 }
+
+// Admin broadcast email (e.g. the Merry Christmas 2026 note). One campaign per send.
+// The Vercel build creates these tables with `prisma db push`; local db:setup uses the migration.
+model BroadcastCampaign {
+  id              String    @id @default(cuid())
+  // Optional client key so a double-click or retried create returns the same campaign.
+  clientKey       String?   @unique
+  subject         String
+  // Plain-text template. {Name} is replaced per recipient when each message is sent.
+  bodyText        String
+  // READY (snapshotted, nothing sent yet), SENDING, COMPLETED (no pending or in-flight rows left).
+  status          String    @default("READY")
+  totalRecipients Int       @default(0)
+  sentCount       Int       @default(0)
+  failedCount     Int       @default(0)
+  createdById     String
+  createdByEmail  String    @default("")
+  createdAt       DateTime  @default(now())
+  startedAt       DateTime?
+  completedAt     DateTime?
+
+  recipients BroadcastRecipient[]
+
+  @@index([createdAt])
+}
+
+// One row per recipient of a campaign, snapshotted when the campaign is created.
+// PENDING -> SENDING (claimed by one batch request) -> SENT or FAILED.
+// A row left SENDING by a request that died is never resent automatically.
+model BroadcastRecipient {
+  id         String    @id @default(cuid())
+  campaignId String
+  campaign   BroadcastCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  userId     String
+  // Normalized lowercase address at snapshot time.
+  email      String
+  name       String    @default("")
+  status     String    @default("PENDING")
+  error      String    @default("")
+  attempts   Int       @default(0)
+  claimedAt  DateTime?
+  sentAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@unique([campaignId, userId])
+  @@unique([campaignId, email])
+  @@index([campaignId, status])
+}
