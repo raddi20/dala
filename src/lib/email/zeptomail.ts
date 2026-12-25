@@ -3,6 +3,8 @@ export type TipEmail = {
   name: string;
   subject: string;
   text: string;
+  /** Optional HTML version. Sent as htmlbody beside textbody when set. */
+  html?: string;
 };
 
 export function parseEmailFrom(value: string): { address: string; name: string } | null {
@@ -111,6 +113,7 @@ async function postZepto(message: TipEmail, env: NodeJS.ProcessEnv, fetchImpl: t
         to: [{ email_address: { address: message.to, name: message.name || message.to } }],
         subject: message.subject,
         textbody: message.text,
+        ...(message.html ? { htmlbody: message.html } : {}),
       }),
     });
     const body = await failureBody(response, secretValues(env, token));
