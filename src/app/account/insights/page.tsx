@@ -19,11 +19,11 @@ export default async function InsightsPage() {
   const previous = emptyCounts();
   let hygiene: ListingHygiene = { missingPhoto: 0, noPrice: 0, shortDescription: 0, noOfferings: 0, noOccasion: 0, listings: 0 };
   let tip: { summary: string; tips: { title: string; body: string }[] } | null = null;
-  let optedIn = false;
+  let optedOut = false;
 
   try {
     const [prefs, shop, listings, latest] = await Promise.all([
-      prisma.sellerAiPrefs.findUnique({ where: { userId: user.id }, select: { tipsEmailOptIn: true } }),
+      prisma.sellerAiPrefs.findUnique({ where: { userId: user.id }, select: { tipsEmailOptOut: true } }),
       prisma.storefront.findUnique({
         where: { userId: user.id },
         select: { id: true, offerings: { where: { archived: false }, select: { id: true } } },
@@ -41,7 +41,7 @@ export default async function InsightsPage() {
       }),
       prisma.sellerTip.findFirst({ where: { userId: user.id }, orderBy: { weekStart: "desc" } }),
     ]);
-    optedIn = prefs?.tipsEmailOptIn ?? false;
+    optedOut = prefs?.tipsEmailOptOut ?? false;
     const visible = listings.filter((listing) => (listing as { hidden?: boolean }).hidden !== true);
     hygiene = {
       listings: visible.length,
@@ -108,9 +108,13 @@ export default async function InsightsPage() {
         </ul>
       </section>
       <form action={setTipsEmailPreference} className={`${cardClass} grid gap-3 p-5 text-sm`}>
-        <p>Email is off unless you opt in, and only when Rangach has mail turned on.</p>
-        <input type="hidden" name="optIn" value={optedIn ? "0" : "1"} />
-        <button className={btnSecondary}>{optedIn ? "Stop the weekly email" : "Email me this note"}</button>
+        <p>
+          {optedOut
+            ? "You stopped the weekly email. Turn it back on to get this note by email again."
+            : "The weekly email is on unless you stop it, and only when Rangach has mail turned on."}
+        </p>
+        <input type="hidden" name="optOut" value={optedOut ? "0" : "1"} />
+        <button className={btnSecondary}>{optedOut ? "Email me this note" : "Stop the weekly email"}</button>
       </form>
     </div>
   );

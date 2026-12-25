@@ -15,7 +15,9 @@ function applyMigrationsExceptAi(db) {
       (name) =>
         /^\d/.test(name) &&
         !name.startsWith("20261002") &&
-        !name.includes("ai_usage"),
+        !name.includes("ai_usage") &&
+        // Later migration that adds a column to SellerAiPrefs, which does not exist yet here.
+        !name.includes("seller_tips_opt_out"),
     )
     .sort();
   assert.ok(folders.length >= 5, "expected the earlier migrations");

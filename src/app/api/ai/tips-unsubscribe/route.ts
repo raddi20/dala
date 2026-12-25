@@ -1,4 +1,4 @@
-import { setTipsEmailOptIn, unsubscribeToken } from "@/lib/ai/seller-tips";
+import { setTipsEmailOptOut, unsubscribeToken } from "@/lib/ai/seller-tips";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ export async function GET(request: Request) {
     return new Response("This unsubscribe link is not valid.", { status: 400 });
   }
   try {
-    await setTipsEmailOptIn(userId, false);
+    await setTipsEmailOptOut(userId, true);
   } catch {
     return new Response("Could not update that preference.", { status: 500 });
   }

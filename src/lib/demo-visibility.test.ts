@@ -200,12 +200,17 @@ test("public surfaces that can leak demo rows apply the visibility filter", () =
     "../app/b/[slug]/page.tsx",
     "../app/listings/[id]/page.tsx",
     "../app/people/[id]/page.tsx",
-    "../lib/ai/seller-tips.ts",
   ];
   for (const file of files) {
     const source = readFileSync(new URL(file, import.meta.url), "utf8");
     assert.match(source, /demo-visibility/, file);
   }
+  // Weekly seller tips email sellers, so demo shops are always left out, even while HIDE_DEMO_SHOPS is off.
+  const tips = readFileSync(new URL("../lib/ai/seller-tips.ts", import.meta.url), "utf8");
+  assert.match(tips, /blockedSellerEmailReason/);
+  const blocked = readFileSync(new URL("../lib/seller-mail/blocked-domains.ts", import.meta.url), "utf8");
+  assert.match(blocked, /shouldSkipSellerEmail/);
+  assert.match(blocked, /"dala\.local"/);
   const listings = readFileSync(new URL("../app/listings/page.tsx", import.meta.url), "utf8");
   assert.match(listings, /searchCatalogue/);
   const shops = readFileSync(new URL("../app/shops/page.tsx", import.meta.url), "utf8");
