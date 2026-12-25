@@ -1,3 +1,5 @@
+import { signOutgoingMail } from "@/lib/email/signature";
+
 export type TipEmail = {
   to: string;
   name: string;
@@ -79,7 +81,8 @@ export async function deliverMail(message: TipEmail, deps: MailDeps = {}): Promi
     console.warn(zeptoSkipLine(problems));
     return { result: "skipped", endpoint, status: null, body: "", problems };
   }
-  return postZepto(message, env, deps.fetchImpl ?? fetch);
+  // Every outgoing Rangach email carries the branded team signature, in plain text and HTML.
+  return postZepto(signOutgoingMail(message), env, deps.fetchImpl ?? fetch);
 }
 
 /** Weekly seller tips. Returns skipped when the flag or ZeptoMail settings are missing. */

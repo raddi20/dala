@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { withTeamSignatureText } from "@/lib/email/signature";
 import test from "node:test";
 import { cronAuthorized } from "@/lib/ai/cron-auth";
 import { readFileSync } from "node:fs";
@@ -193,7 +194,8 @@ test("a configured send posts plain text with the ZeptoMail key header", async (
   assert.equal(seen[0]?.authorization, "Zoho-enczapikey zoho-token");
   assert.equal(seen[0]?.body.from.address, "hello@rangach.co.ke");
   assert.equal(seen[0]?.body.from.name, "Rangach");
-  assert.equal(seen[0]?.body.textbody, "Hello Amina");
+  assert.equal(seen[0]?.body.textbody, withTeamSignatureText("Hello Amina"));
+  assert.ok(seen[0]?.body.textbody.startsWith("Hello Amina\n\n--\nRangach\n"));
 });
 
 function spyLogs() {

@@ -2,6 +2,7 @@ import { DEMO_EMAIL_DOMAIN } from "@/lib/admin-access";
 import { defaultSiteUrl } from "@/lib/brand";
 import { digestEmailText, digestShops, digestSubject, shouldEmailDigest, weekStart, DIGEST_CAP, type DigestRecipient, type DigestShop } from "@/lib/community/digest";
 import { digestUnsubscribeUrl } from "@/lib/community/unsubscribe";
+import { signOutgoingMail } from "@/lib/email/signature";
 import { canSendMail, sendMail, type TipEmail } from "@/lib/email/zeptomail";
 import { prisma } from "@/lib/prisma";
 
@@ -76,7 +77,7 @@ export function messagesForDigest(
   for (const person of recipients) {
     if (!shouldEmailDigest(person, since)) continue;
     const shops = digestShops(person.shops, since);
-    messages.push({
+    messages.push(signOutgoingMail({
       to: person.email,
       name: person.name,
       subject: digestSubject(),
@@ -86,7 +87,7 @@ export function messagesForDigest(
         origin,
         unsubscribe: digestUnsubscribeUrl(origin, person.userId, secret),
       }),
-    });
+    }));
     if (messages.length >= DIGEST_CAP) break;
   }
   return messages;

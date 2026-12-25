@@ -1,4 +1,5 @@
 import { defaultSiteUrl } from "@/lib/brand";
+import { signOutgoingMail } from "@/lib/email/signature";
 import { canSendMail, sendMail, type TipEmail } from "@/lib/email/zeptomail";
 import { prisma } from "@/lib/prisma";
 import { blockedSellerEmailReason } from "@/lib/seller-mail/blocked-domains";
@@ -178,7 +179,7 @@ export async function runVisibilityTips(
       continue;
     }
     const shopUrl = `${origin.replace(/\/$/, "")}/b/${encodeURIComponent(seller.slug)}`;
-    const delivery = await send({
+    const delivery = await send(signOutgoingMail({
       to: seller.email,
       name: seller.name,
       subject: "A few tips for your Rangach shop",
@@ -188,7 +189,7 @@ export async function runVisibilityTips(
         tips,
         unsubscribe: visibilityUnsubscribeUrl(origin, seller.userId, secret),
       }),
-    });
+    }));
     if (delivery !== "sent") {
       skipped += 1;
       continue;

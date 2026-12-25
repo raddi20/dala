@@ -3,6 +3,14 @@
 import { useCallback, useRef, useState } from "react";
 import { btnDanger, btnNavy, btnPrimary, btnSecondary, cardClass, fieldClass, labelClass } from "@/components/ui";
 import { CHRISTMAS_2026_BODY, CHRISTMAS_2026_SUBJECT } from "@/lib/broadcast/template";
+import {
+  NEW_YEAR_2027_BODY,
+  NEW_YEAR_2027_SCHEDULED_FOR,
+  NEW_YEAR_2027_SUBJECT,
+  TEMPLATE_NEW_YEAR_2027,
+  TEMPLATE_PLAIN,
+} from "@/lib/broadcast/rich-templates";
+import { describeScheduledFor } from "@/lib/broadcast/schedule";
 
 type Summary = {
   id: string;
@@ -18,6 +26,9 @@ type Summary = {
   createdAt: string;
   startedAt: string | null;
   completedAt: string | null;
+  templateKey: string;
+  scheduledFor: string | null;
+  canceledAt: string | null;
 };
 
 type Detail = Summary & {
@@ -32,6 +43,7 @@ export type BroadcastOverview = {
   excluded: number;
   excludedByReason: Record<string, number>;
   campaigns: Summary[];
+  scheduled: Summary[];
 };
 
 const REASON_LABELS: Record<string, string> = {
@@ -58,7 +70,22 @@ function when(iso: string | null): string {
   return new Date(iso).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
 }
 
+/** "Fri, 1 Jan 2027, 07:00 CET · 09:00 EAT · 06:00 UTC" */
+function scheduledWhen(iso: string | null): string {
+  if (!iso) return "";
+  const parts = describeScheduledFor(new Date(iso));
+  return `${parts.cet} · ${parts.eat.replace(/^.*?, (\d{4}), /, "")} · ${parts.utc.replace(/^.*?, (\d{4}), /, "")}`;
+}
+
+/** datetime-local value (browser local time) for an instant. */
+function toLocalInput(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 function statusLabel(c: Summary): string {
+  if (c.status === "SCHEDULED") return "Scheduled";
+  if (c.status === "CANCELED") return "Canceled";
   if (c.status === "READY") return "Not started";
   if (c.pending > 0 || c.inFlight > 0) return "Sending";
   if (c.unconfirmed > 0) return "Needs a check";
@@ -69,6 +96,13 @@ function statusLabel(c: Summary): string {
 export function AdminBroadcast({ adminEmail, initialOverview }: { adminEmail: string; initialOverview: BroadcastOverview }) {
   const [subject, setSubject] = useState(CHRISTMAS_2026_SUBJECT);
   const [bodyText, setBodyText] = useState(CHRISTMAS_2026_BODY);
+  const [templateKey, setTemplateKey] = useState<string>(TEMPLATE_PLAIN);
+  const [sendMode, setSendMode] = useState<"now" | "later">("now");
+  const [scheduleInput, setScheduleInput] = useState("");
+  const [cancelingId, setCancelingId] = useState("");
+  const rich = templateKey === TEMPLATE_NEW_YEAR_2027;
+  const scheduledAt = sendMode === "later" && scheduleInput ? new Date(scheduleInput) : null;
+  const scheduledValid = scheduledAt !== null && !Number.isNaN(scheduledAt.getTime());
   const [testTo, setTestTo] = useState(adminEmail);
   const [overview, setOverview] = useState<BroadcastOverview | null>(initialOverview);
   const [countError, setCountError] = useState("");
@@ -113,7 +147,7 @@ export function AdminBroadcast({ adminEmail, initialOverview }: { adminEmail: st
       const response = await fetch("/api/admin/broadcast/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subject, bodyText, to: testTo }),
+        body: JSON.stringify({ subject, bodyText, to: testTo, templateKey }),
       });
       const data = await readJson<{ result: string; to: string; status: number | null; problems: string[]; body: string }>(response);
       if (!response.ok) throw new Error(data.error || `Test failed (${response.status}).`);
@@ -180,7 +214,14 @@ export function AdminBroadcast({ adminEmail, initialOverview }: { adminEmail: st
       const response = await fetch("/api/admin/broadcast", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subject, bodyText, expectedCount: overview.eligible, clientKey: clientKeyRef.current }),
+        body: JSON.stringify({
+          subject,
+          bodyText,
+          expectedCount: overview.eligible,
+          clientKey: clientKeyRef.current,
+          templateKey,
+          scheduledFor: sendMode === "later" && scheduledValid ? scheduledAt.toISOString() : null,
+        }),
       });
       const data = await readJson<{ campaign: Summary }>(response);
       if (!response.ok) {
@@ -189,6 +230,13 @@ export function AdminBroadcast({ adminEmail, initialOverview }: { adminEmail: st
         return;
       }
       clientKeyRef.current = "";
+      if (data.campaign.status === "SCHEDULED") {
+        setNotice(
+          `"${data.campaign.subject}" is scheduled for ${scheduledWhen(data.campaign.scheduledFor)} and will be sent automatically. You can cancel it under Scheduled broadcasts until it starts.`,
+        );
+        void refreshOverview();
+        return;
+      }
       await loadCampaign(data.campaign.id);
       await runBatches(data.campaign.id);
     } catch {
@@ -217,10 +265,36 @@ export function AdminBroadcast({ adminEmail, initialOverview }: { adminEmail: st
     void refreshOverview();
   }
 
+  async function cancelScheduled(id: string) {
+    setCancelingId(id);
+    setNotice("");
+    try {
+      const response = await fetch(`/api/admin/broadcast/${id}/cancel`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const data = await readJson<{ campaign: Detail }>(response);
+      if (!response.ok) setNotice(data.error || `Could not cancel (${response.status}).`);
+      else setNotice(`"${data.campaign.subject}" was canceled. It will not be sent.`);
+    } catch {
+      setNotice("Could not cancel. Refresh the page to see the current status.");
+    } finally {
+      setCancelingId("");
+      void refreshOverview();
+    }
+  }
+
   const eligible = overview?.eligible ?? 0;
   const done = active ? active.sent + active.failed : 0;
   const percent = active && active.total > 0 ? Math.round((done / active.total) * 100) : 0;
-  const unfinished = overview?.campaigns.find((c) => c.pending > 0 || c.inFlight > 0 || c.unconfirmed > 0 || c.status === "READY");
+  const unfinished = overview?.campaigns.find(
+    (c) =>
+      c.status !== "SCHEDULED" &&
+      c.status !== "CANCELED" &&
+      (c.pending > 0 || c.inFlight > 0 || c.unconfirmed > 0 || c.status === "READY"),
+  );
+  const scheduledList = overview?.scheduled ?? [];
 
   return (
     <div className="grid gap-8">
@@ -260,17 +334,71 @@ export function AdminBroadcast({ adminEmail, initialOverview }: { adminEmail: st
       <section className={`${cardClass} grid gap-4 p-4 sm:p-5`} aria-labelledby="broadcast-message">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 id="broadcast-message" className="font-serif text-xl">Message</h3>
-          <button
-            type="button"
-            className={btnSecondary}
-            onClick={() => {
-              setSubject(CHRISTMAS_2026_SUBJECT);
-              setBodyText(CHRISTMAS_2026_BODY);
-            }}
-          >
-            Use Merry Christmas 2026 preset
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={btnSecondary}
+              onClick={() => {
+                setTemplateKey(TEMPLATE_PLAIN);
+                setSubject("");
+                setBodyText("");
+              }}
+            >
+              Plain broadcast
+            </button>
+            <button
+              type="button"
+              className={btnSecondary}
+              onClick={() => {
+                setTemplateKey(TEMPLATE_PLAIN);
+                setSubject(CHRISTMAS_2026_SUBJECT);
+                setBodyText(CHRISTMAS_2026_BODY);
+              }}
+            >
+              Use Merry Christmas 2026 preset
+            </button>
+            <button
+              type="button"
+              className={rich ? btnNavy : btnSecondary}
+              aria-pressed={rich}
+              onClick={() => {
+                setTemplateKey(TEMPLATE_NEW_YEAR_2027);
+                setSubject(NEW_YEAR_2027_SUBJECT);
+                setBodyText(NEW_YEAR_2027_BODY);
+                setSendMode("later");
+                setScheduleInput(toLocalInput(new Date(NEW_YEAR_2027_SCHEDULED_FOR)));
+                setConfirming(false);
+              }}
+            >
+              New Year 2027
+            </button>
+          </div>
         </div>
+        {rich ? (
+          <div className="grid gap-3 rounded-xl border border-gold/50 bg-cream p-3" data-broadcast-rich-preview>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-navy px-2.5 py-1 text-xs font-semibold text-cream">Rich layout: New Year 2027</span>
+              <span className="text-sm text-ink/70">Hosted banner, highlight card, and &quot;Visit Your Shop on Rangach&quot; button.</span>
+            </div>
+            <p className="text-sm">
+              <span className="text-ink/60">Preview text: </span>
+              Erokamano for a wonderful 2026. Here&apos;s to a bright, prosperous 2027 for you, your shop, and your loved ones.
+            </p>
+            <iframe
+              title="New Year 2027 email preview"
+              src="/admin/broadcast/preview/new-year-2027"
+              className="h-[720px] w-full rounded-lg border border-sand bg-white"
+            />
+            <p className="text-xs text-ink/70">
+              Preview shown for &quot;Achieng&quot;. Each recipient sees their own name, or &quot;there&quot; when the name is blank.
+              The plain-text version below is sent alongside the rich HTML.
+            </p>
+          </div>
+        ) : (
+          <p className="text-sm text-ink/70">
+            Layout: <strong>Plain</strong>. Choose <strong>New Year 2027</strong> for the rich banner layout.
+          </p>
+        )}
         <label className={labelClass}>
           Subject
           <input className={fieldClass} value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={200} />
@@ -281,6 +409,7 @@ export function AdminBroadcast({ adminEmail, initialOverview }: { adminEmail: st
             className={`${fieldClass} min-h-72 font-sans leading-relaxed`}
             value={bodyText}
             onChange={(e) => setBodyText(e.target.value)}
+            readOnly={rich}
           />
         </label>
         <p className="text-sm text-ink/70">
@@ -308,6 +437,71 @@ export function AdminBroadcast({ adminEmail, initialOverview }: { adminEmail: st
 
       <section className={`${cardClass} grid gap-4 p-4 sm:p-5`} aria-labelledby="broadcast-send">
         <h3 id="broadcast-send" className="font-serif text-xl">Send</h3>
+        <fieldset className="grid gap-3 rounded-xl border border-sand bg-paper p-3">
+          <legend className="px-1 text-sm font-semibold">When to send</legend>
+          <div className="flex flex-wrap gap-4 text-sm">
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="broadcast-send-mode"
+                checked={sendMode === "now"}
+                onChange={() => {
+                  setSendMode("now");
+                  setConfirming(false);
+                }}
+              />
+              Send now
+            </label>
+            <label className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="broadcast-send-mode"
+                checked={sendMode === "later"}
+                onChange={() => {
+                  setSendMode("later");
+                  setConfirming(false);
+                }}
+              />
+              Schedule for later
+            </label>
+          </div>
+          {sendMode === "later" ? (
+            <div className="grid gap-2">
+              <label className={labelClass}>
+                Scheduled date and time (your device&apos;s time zone)
+                <input
+                  className={fieldClass}
+                  type="datetime-local"
+                  value={scheduleInput}
+                  onChange={(e) => {
+                    setScheduleInput(e.target.value);
+                    setConfirming(false);
+                  }}
+                />
+              </label>
+              {scheduledValid && scheduledAt ? (
+                <dl className="grid gap-1 text-sm sm:grid-cols-3" data-broadcast-schedule-times>
+                  {(() => {
+                    const parts = describeScheduledFor(scheduledAt);
+                    return (
+                      <>
+                        <div><dt className="text-ink/60">Luxembourg</dt><dd className="font-semibold">{parts.cet}</dd></div>
+                        <div><dt className="text-ink/60">Nairobi</dt><dd className="font-semibold">{parts.eat}</dd></div>
+                        <div><dt className="text-ink/60">UTC</dt><dd className="font-semibold">{parts.utc}</dd></div>
+                      </>
+                    );
+                  })()}
+                </dl>
+              ) : (
+                <p className="text-sm text-ink/70">Pick a date and time. It will be shown in CET, EAT, and UTC.</p>
+              )}
+              <p className="text-xs text-ink/70">
+                The recipients are fixed when you schedule. The broadcast then sends itself automatically, in small batches,
+                within about 10 minutes of the scheduled time. You can cancel it until it starts.
+              </p>
+            </div>
+          ) : null}
+        </fieldset>
         {unfinished && !active ? (
           <p className="rounded-xl border border-gold/40 bg-cream px-3 py-2 text-sm">
             &quot;{unfinished.subject}&quot; from {when(unfinished.createdAt)} is not finished ({unfinished.pending} waiting). Open it
@@ -319,20 +513,40 @@ export function AdminBroadcast({ adminEmail, initialOverview }: { adminEmail: st
             <button
               type="button"
               className={btnPrimary}
-              disabled={!overview || eligible === 0 || running || !subject.trim() || !bodyText.trim()}
+              disabled={
+                !overview ||
+                eligible === 0 ||
+                running ||
+                !subject.trim() ||
+                !bodyText.trim() ||
+                (sendMode === "later" && !scheduledValid)
+              }
               onClick={() => setConfirming(true)}
             >
-              Send to {eligible.toLocaleString("en-GB")} recipients…
+              {sendMode === "later" ? "Schedule for" : "Send to"} {eligible.toLocaleString("en-GB")} recipients…
             </button>
           </div>
         ) : (
           <div className="grid gap-3 rounded-xl border border-danger/30 bg-red-50 p-3" role="alertdialog" aria-labelledby="broadcast-confirm">
             <p id="broadcast-confirm" className="text-sm">
-              Send <strong>{subject}</strong> to <strong>{eligible.toLocaleString("en-GB")}</strong> recipients now? This cannot be undone.
+              {sendMode === "later" && scheduledValid && scheduledAt ? (
+                <>
+                  Schedule <strong>{subject}</strong>
+                  {rich ? " (rich New Year 2027 layout)" : ""} for <strong>{eligible.toLocaleString("en-GB")}</strong> recipients
+                  at <strong>{scheduledWhen(scheduledAt.toISOString())}</strong>? It will send automatically then, and you can
+                  cancel it until it starts.
+                </>
+              ) : (
+                <>
+                  Send <strong>{subject}</strong>
+                  {rich ? " (rich New Year 2027 layout)" : ""} to <strong>{eligible.toLocaleString("en-GB")}</strong> recipients
+                  now? This cannot be undone.
+                </>
+              )}
             </p>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={btnDanger} onClick={() => void startCampaign()}>
-                Yes, send to {eligible.toLocaleString("en-GB")} recipients
+                {sendMode === "later" ? "Yes, schedule for" : "Yes, send to"} {eligible.toLocaleString("en-GB")} recipients
               </button>
               <button type="button" className={btnSecondary} onClick={() => setConfirming(false)}>
                 Cancel
@@ -370,7 +584,7 @@ export function AdminBroadcast({ adminEmail, initialOverview }: { adminEmail: st
                 <button type="button" className={btnSecondary} onClick={() => { stopRef.current = true; }}>
                   Pause after this batch
                 </button>
-              ) : active.pending > 0 ? (
+              ) : active.pending > 0 && active.status !== "SCHEDULED" && active.status !== "CANCELED" ? (
                 <button type="button" className={btnPrimary} onClick={() => void runBatches(active.id)}>
                   Resume ({active.pending} waiting)
                 </button>
@@ -421,6 +635,59 @@ export function AdminBroadcast({ adminEmail, initialOverview }: { adminEmail: st
             ) : null}
           </div>
         ) : null}
+      </section>
+
+      <section className="grid gap-3" aria-labelledby="broadcast-scheduled">
+        <h3 id="broadcast-scheduled" className="font-serif text-xl">Scheduled broadcasts</h3>
+        {scheduledList.length === 0 ? (
+          <p className="text-sm text-ink/70">No scheduled broadcasts.</p>
+        ) : (
+          <ul className="grid gap-2">
+            {scheduledList.map((c) => (
+              <li
+                key={c.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sand bg-card p-3 text-sm"
+                data-broadcast-scheduled
+              >
+                <div>
+                  <p className="font-semibold">
+                    {c.subject}
+                    {c.templateKey === TEMPLATE_NEW_YEAR_2027 ? (
+                      <span className="ml-2 rounded-full bg-navy px-2 py-0.5 text-xs font-semibold text-cream">Rich: New Year 2027</span>
+                    ) : null}
+                  </p>
+                  <p className="text-ink/70">Scheduled for {scheduledWhen(c.scheduledFor)}</p>
+                  <p className="text-ink/70">
+                    {statusLabel(c)} · {c.total} recipients · {c.sent} sent, {c.failed} failed, {c.pending} waiting
+                    {c.status === "CANCELED" && c.canceledAt ? ` · canceled ${when(c.canceledAt)}` : ""}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {c.status === "SCHEDULED" ? (
+                    <button
+                      type="button"
+                      className={btnDanger}
+                      disabled={cancelingId === c.id}
+                      onClick={() => void cancelScheduled(c.id)}
+                    >
+                      {cancelingId === c.id ? "Canceling…" : "Cancel"}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className={btnSecondary}
+                    onClick={() => {
+                      setNotice("");
+                      void loadCampaign(c.id);
+                    }}
+                  >
+                    Open
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="grid gap-3" aria-labelledby="broadcast-recent">

@@ -1,3 +1,4 @@
+import { withTeamSignatureText } from "@/lib/email/signature";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { handleThankYouBackfill } from "@/app/api/seller/cron/thank-you-backfill/route";
@@ -52,12 +53,12 @@ test("backfill keeps the go-live thank-you and adds the marketing note", () => {
   assert.match(message!.text, /post from your own account/);
   assert.equal(
     message!.text,
-    backfillThankYouEmailText({
+    withTeamSignatureText(backfillThankYouEmailText({
       ownerName: "Amina",
       shopName: "Amina Kitchen",
       shopUrl: "https://www.rangach.co.ke/b/amina-kitchen",
       origin: "https://www.rangach.co.ke",
-    }),
+    })),
   );
 });
 

@@ -21,6 +21,10 @@
     {
       "path": "/api/community/cron/digest",
       "schedule": "20 6 * * 1"
+    },
+    {
+      "path": "/api/admin/broadcast/cron",
+      "schedule": "*/10 * * * *"
     }
   ]
 }

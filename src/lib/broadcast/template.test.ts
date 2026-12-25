@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { TEAM_SIGNATURE_TEXT } from "@/lib/email/signature";
 import {
   CHRISTMAS_2026_BODY,
   CHRISTMAS_2026_SUBJECT,
@@ -42,11 +43,14 @@ test("the rendered Christmas email keeps the approved wording", () => {
   const rendered = renderBroadcast({ subject: CHRISTMAS_2026_SUBJECT, bodyText: CHRISTMAS_2026_BODY, name: "Millie" });
   assert.equal(rendered.subject, "Merry Christmas from Rangach");
   assert.ok(rendered.text.startsWith("Hi Millie,\n\nMerry Christmas from all of us at Rangach!"));
-  assert.ok(rendered.text.endsWith("Warmly,\nKevin & the Rangach team\nhttps://www.rangach.co.ke"));
+  // The old "Kevin & the Rangach team" sign-off and link are replaced by the branded team signature.
+  assert.ok(rendered.text.endsWith(`Warmly,\n\n${TEAM_SIGNATURE_TEXT}`));
+  assert.equal(rendered.text.includes("Kevin & the Rangach team\nhttps://www.rangach.co.ke"), false);
   assert.equal(rendered.text.includes("{Name}"), false);
   assert.match(rendered.html, /Hi Millie,/);
-  assert.match(rendered.html, /Kevin &amp; the Rangach team/);
-  assert.match(rendered.html, /<a href="https:\/\/www\.rangach\.co\.ke"[^>]*>https:\/\/www\.rangach\.co\.ke<\/a>/);
+  assert.equal(rendered.html.split("Kevin &amp; the Rangach team").length - 1, 1);
+  assert.ok(rendered.html.includes("<!-- Rangach email signature"));
+  assert.match(rendered.html, /<a href="https:\/\/www\.rangach\.co\.ke"[^>]*>www\.rangach\.co\.ke<\/a>/);
 });
 
 test("HTML escapes names and body text", () => {

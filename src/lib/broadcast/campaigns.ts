@@ -27,6 +27,11 @@ export type CampaignSummary = {
   createdAt: string;
   startedAt: string | null;
   completedAt: string | null;
+  /** "plain" or a rich layout key such as "new_year_2027". */
+  templateKey: string;
+  /** Set only for campaigns created with "Schedule for later". */
+  scheduledFor: string | null;
+  canceledAt: string | null;
 };
 
 export type CampaignDetail = CampaignSummary & {
@@ -75,6 +80,7 @@ async function refreshCounts(campaignId: string, now = new Date()): Promise<void
   const done = pending === 0 && sending === 0;
   const campaign = await prisma.broadcastCampaign.findUnique({ where: { id: campaignId }, select: { startedAt: true, status: true } });
   if (!campaign) return;
+  if (campaign.status === "CANCELED") return;
   let status = campaign.status;
   if (done && campaign.startedAt) status = "COMPLETED";
   else if (campaign.startedAt) status = "SENDING";
@@ -126,6 +132,9 @@ export async function summarizeCampaign(campaignId: string, now = new Date()): P
     createdAt: campaign.createdAt.toISOString(),
     startedAt: campaign.startedAt?.toISOString() ?? null,
     completedAt: campaign.completedAt?.toISOString() ?? null,
+    templateKey: campaign.templateKey,
+    scheduledFor: campaign.scheduledFor?.toISOString() ?? null,
+    canceledAt: campaign.canceledAt?.toISOString() ?? null,
   };
 }
 
@@ -154,6 +163,22 @@ export async function campaignDetail(campaignId: string): Promise<CampaignDetail
   };
 }
 
+/** Campaigns created with a schedule (waiting, sending, finished, or canceled), newest first. */
+export async function scheduledCampaigns(limit = 20): Promise<CampaignSummary[]> {
+  const rows = await prisma.broadcastCampaign.findMany({
+    where: { scheduledFor: { not: null } },
+    orderBy: { createdAt: "desc" },
+    take: limit,
+    select: { id: true },
+  });
+  const out: CampaignSummary[] = [];
+  for (const row of rows) {
+    const summary = await summarizeCampaign(row.id);
+    if (summary) out.push(summary);
+  }
+  return out;
+}
+
 export async function recentCampaigns(limit = 10): Promise<CampaignSummary[]> {
   const rows = await prisma.broadcastCampaign.findMany({ orderBy: { createdAt: "desc" }, take: limit, select: { id: true } });
   const out: CampaignSummary[] = [];
@@ -177,6 +202,9 @@ export async function createBroadcastCampaign(input: {
   bodyText: string;
   expectedCount: number;
   clientKey?: string | null;
+  templateKey?: string | null;
+  /** When set (already validated as a future time), the campaign is created as SCHEDULED for the cron to send. */
+  scheduledFor?: Date | null;
   admin: { id: string; email: string };
 }): Promise<CreateResult> {
   const clientKey = input.clientKey?.trim() || null;
@@ -203,7 +231,9 @@ export async function createBroadcastCampaign(input: {
         clientKey,
         subject: input.subject.trim(),
         bodyText: input.bodyText.replace(/\r\n?/g, "\n"),
-        status: "READY",
+        templateKey: input.templateKey || "plain",
+        status: input.scheduledFor ? "SCHEDULED" : "READY",
+        scheduledFor: input.scheduledFor ?? null,
         totalRecipients: selection.recipients.length,
         createdById: input.admin.id,
         createdByEmail: input.admin.email,
@@ -231,6 +261,8 @@ export type BatchResult = {
   sentNow: number;
   failedNow: number;
   campaign: CampaignDetail;
+  /** Set when nothing was sent because the campaign is canceled or scheduled for later. */
+  blocked?: string;
 };
 
 /**
@@ -240,7 +272,13 @@ export type BatchResult = {
  */
 export async function sendBroadcastBatch(
   campaignId: string,
-  options: { batchSize?: number; deliver?: Deliver; now?: () => Date } = {},
+  options: {
+    batchSize?: number;
+    deliver?: Deliver;
+    now?: () => Date;
+    /** Checked before claiming each recipient. Once true, no further recipient is claimed in this call. */
+    shouldStop?: () => boolean;
+  } = {},
 ): Promise<BatchResult | null> {
   const deliver = options.deliver ?? ((message: TipEmail) => deliverMail(message));
   const clock = options.now ?? (() => new Date());
@@ -248,9 +286,15 @@ export async function sendBroadcastBatch(
   const campaign = await prisma.broadcastCampaign.findUnique({ where: { id: campaignId } });
   if (!campaign) return null;
 
+  const blocked = blockedReason(campaign, clock());
+  if (blocked) {
+    const detail = await campaignDetail(campaignId);
+    return { processed: 0, sentNow: 0, failedNow: 0, campaign: detail!, blocked };
+  }
+
   if (!campaign.startedAt) {
     await prisma.broadcastCampaign.updateMany({
-      where: { id: campaignId, startedAt: null },
+      where: { id: campaignId, startedAt: null, status: { not: "CANCELED" } },
       data: { startedAt: clock(), status: "SENDING" },
     });
   }
@@ -266,13 +310,21 @@ export async function sendBroadcastBatch(
   let sentNow = 0;
   let failedNow = 0;
   for (const row of candidates) {
+    if (options.shouldStop?.()) break;
+    const live = await prisma.broadcastCampaign.findUnique({ where: { id: campaignId }, select: { status: true } });
+    if (!live || live.status === "CANCELED") break;
     const claimed = await prisma.broadcastRecipient.updateMany({
       where: { id: row.id, status: "PENDING" },
       data: { status: "SENDING", claimedAt: clock(), attempts: { increment: 1 } },
     });
     if (claimed.count !== 1) continue;
     processed++;
-    const rendered = renderBroadcast({ subject: campaign.subject, bodyText: campaign.bodyText, name: row.name });
+    const rendered = renderBroadcast({
+      subject: campaign.subject,
+      bodyText: campaign.bodyText,
+      name: row.name,
+      templateKey: campaign.templateKey,
+    });
     let outcome: MailDelivery;
     try {
       outcome = await deliver({
@@ -314,6 +366,42 @@ export async function sendBroadcastBatch(
   return { processed, sentNow, failedNow, campaign: detail! };
 }
 
+/** Why a campaign must not send right now, or null when sending is allowed. */
+function blockedReason(campaign: { status: string; scheduledFor: Date | null }, now: Date): string | null {
+  if (campaign.status === "CANCELED") return "This broadcast was canceled.";
+  if (campaign.status === "SCHEDULED" && campaign.scheduledFor && campaign.scheduledFor.getTime() > now.getTime()) {
+    return "This broadcast is scheduled for later. It will be sent automatically at the scheduled time.";
+  }
+  return null;
+}
+
+export type CancelResult =
+  | { ok: true; campaign: CampaignDetail }
+  | { ok: false; status: number; error: string };
+
+/**
+ * Cancels a scheduled campaign that has not started. Conditional on status SCHEDULED, so if the cron
+ * started it at the same moment, exactly one of the two wins and a started campaign is never marked canceled.
+ */
+export async function cancelScheduledCampaign(campaignId: string, now = new Date()): Promise<CancelResult> {
+  const campaign = await prisma.broadcastCampaign.findUnique({ where: { id: campaignId }, select: { status: true } });
+  if (!campaign) return { ok: false, status: 404, error: "Campaign not found." };
+  const result = await prisma.broadcastCampaign.updateMany({
+    where: { id: campaignId, status: "SCHEDULED", startedAt: null },
+    data: { status: "CANCELED", canceledAt: now },
+  });
+  if (result.count !== 1) {
+    const current = (await prisma.broadcastCampaign.findUnique({ where: { id: campaignId }, select: { status: true } }))?.status;
+    if (current === "CANCELED") {
+      const detail = await campaignDetail(campaignId);
+      return { ok: true, campaign: detail! };
+    }
+    return { ok: false, status: 409, error: "Only scheduled broadcasts that have not started can be canceled." };
+  }
+  const detail = await campaignDetail(campaignId);
+  return { ok: true, campaign: detail! };
+}
+
 /** Moves FAILED rows back to PENDING so the next batches retry only those. SENT rows are untouched. */
 export async function retryFailedRecipients(campaignId: string): Promise<number> {
   const result = await prisma.broadcastRecipient.updateMany({
@@ -321,7 +409,10 @@ export async function retryFailedRecipients(campaignId: string): Promise<number>
     data: { status: "PENDING", error: "", claimedAt: null },
   });
   if (result.count > 0) {
-    await prisma.broadcastCampaign.update({ where: { id: campaignId }, data: { status: "SENDING", completedAt: null } });
+    await prisma.broadcastCampaign.updateMany({
+      where: { id: campaignId, status: { notIn: ["CANCELED", "SCHEDULED"] } },
+      data: { status: "SENDING", completedAt: null },
+    });
   }
   await refreshCounts(campaignId);
   return result.count;
