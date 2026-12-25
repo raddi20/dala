@@ -7,8 +7,13 @@ import { canSendTips, sendTipEmail, type TipEmail } from "@/lib/email/zeptomail"
 import { paymentsLive } from "@/lib/payments/live";
 import { defaultSiteUrl } from "@/lib/brand";
 import type { AiActor, RunResult } from "@/lib/ai/types";
-import { hideDemoShops } from "@/lib/demo-visibility";
-import { DEMO_EMAIL_DOMAIN } from "@/lib/admin-access";
+import { blockedSellerEmailReason } from "@/lib/seller-mail/blocked-domains";
+import {
+  computeDynamicWeeklyBatchSize,
+  remainingRunsThisWeek,
+  RUN_TIME_BUDGET_MS,
+  WEEKLY_TIPS_SCHEDULE,
+} from "@/lib/seller-mail/weekly-batch";
 import { prisma } from "@/lib/prisma";
 
 export type WeekCounts = {
@@ -32,7 +37,8 @@ export type TipSeller = {
   email: string;
   name: string;
   storefrontId: string;
-  tipsEmailOptIn: boolean;
+  /** SellerAiPrefs.tipsEmailOptOut. False when the seller has no SellerAiPrefs row. */
+  tipsEmailOptOut: boolean;
   alreadySent: boolean;
   statsJson: string;
 };
@@ -56,7 +62,13 @@ export type TipsRunner = (
 ) => Promise<RunResult<SellerTipsResult>>;
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-const SELLER_CAP = 100;
+/**
+ * Most sellers one run handles, even when the dynamic batch is larger. One seller can take up to
+ * about 30 seconds of AI time in the worst case, so the time budget below is the real guard.
+ */
+export const WEEKLY_TIPS_PER_RUN_CEILING = 60;
+/** Most published shops read per run. Well above the number of Rangach shops. */
+const SHOP_SCAN_LIMIT = 5000;
 const SHORT_DESCRIPTION = 40;
 
 export function weekStartUtc(now: Date): Date {
@@ -149,6 +161,14 @@ export function tipEmailText(name: string, result: SellerTipsResult, unsubscribe
   return lines.join("\n");
 }
 
+/**
+ * Sellers the weekly run may handle.
+ *
+ * Included: published shops that an admin has not hidden, owned by an account that is not suspended.
+ * Weekly tips are opt-out: a seller is mailed unless SellerAiPrefs.tipsEmailOptOut is true.
+ * No SellerAiPrefs row, or an old row whose tipsEmailOptIn is false, counts as not opted out.
+ * Internal/demo addresses, known bad/typo domains, and invalid addresses are left out entirely.
+ */
 export async function loadTipSellers(now: Date): Promise<TipSeller[]> {
   const weekStart = weekStartUtc(now);
   const currentSince = new Date(now.getTime() - WEEK_MS);
@@ -156,8 +176,8 @@ export async function loadTipSellers(now: Date): Promise<TipSeller[]> {
   const [users, sent, events] = await Promise.all([
     prisma.user.findMany({
       where: {
-        storefront: { is: { published: true } },
-        ...(hideDemoShops() ? { email: { not: { endsWith: DEMO_EMAIL_DOMAIN } } } : {}),
+        suspended: false,
+        storefront: { is: { published: true, ...{ ["hidden"]: false as const } } },
       },
       select: {
         id: true,
@@ -175,7 +195,8 @@ export async function loadTipSellers(now: Date): Promise<TipSeller[]> {
           },
         },
       },
-      take: SELLER_CAP,
+      orderBy: { id: "asc" },
+      take: SHOP_SCAN_LIMIT,
     }),
     prisma.sellerTip.findMany({ where: { weekStart }, select: { userId: true } }),
     prisma.statEvent.findMany({
@@ -183,10 +204,16 @@ export async function loadTipSellers(now: Date): Promise<TipSeller[]> {
       select: { kind: true, listingId: true, storefrontId: true, createdAt: true },
     }),
   ]);
+  const prefsRows = await prisma.sellerAiPrefs.findMany({
+    where: { userId: { in: users.map((user) => user.id) } },
+    select: { userId: true, tipsEmailOptOut: true },
+  });
+  const optedOut = new Map(prefsRows.map((row) => [row.userId, row.tipsEmailOptOut]));
   const sentIds = new Set(sent.map((row) => row.userId));
   const sellers: TipSeller[] = [];
   for (const user of users) {
-    if (!user.email.includes("@") || !user.storefront) continue;
+    if (!user.storefront) continue;
+    if (blockedSellerEmailReason({ email: user.email, shopName: user.name })) continue;
     const listingIds = new Set(user.listings.map((listing) => listing.id));
     const shopId = user.storefront.id;
     const current = emptyCounts();
@@ -201,14 +228,13 @@ export async function loadTipSellers(now: Date): Promise<TipSeller[]> {
       addEvent(bucket, event.kind, Boolean(event.listingId && listingIds.has(event.listingId)));
     }
     if (seen === 0) continue;
-    const prefs = await prisma.sellerAiPrefs.findUnique({ where: { userId: user.id }, select: { tipsEmailOptIn: true } });
     const visible = user.listings.filter((listing) => (listing as { hidden?: boolean }).hidden !== true);
     sellers.push({
       userId: user.id,
-      email: user.email,
+      email: user.email.trim(),
       name: user.name,
       storefrontId: shopId,
-      tipsEmailOptIn: prefs?.tipsEmailOptIn ?? false,
+      tipsEmailOptOut: optedOut.get(user.id) === true,
       alreadySent: sentIds.has(user.id),
       statsJson: sellerStatsJson(current, previous, hygieneFor(visible, user.storefront.offerings.length)),
     });
@@ -253,8 +279,11 @@ export async function runWeeklySellerTips(
     save?: (row: TipRow) => Promise<void>;
     markEmailed?: (userId: string, weekStart: Date, at: Date) => Promise<void>;
     purge?: (cutoff: Date) => Promise<number>;
+    /** Wall clock in ms, for the time budget. */
+    clock?: () => number;
+    timeBudgetMs?: number;
   } = {},
-): Promise<{ emailed: number; drafted: number; reason: "off" | "ran" }> {
+): Promise<{ emailed: number; drafted: number; reason: "off" | "ran"; deferred: number }> {
   const now = deps.now ?? new Date();
   const env = deps.env ?? process.env;
   try {
@@ -267,9 +296,21 @@ export async function runWeeklySellerTips(
   }
 
   const featureOn = deps.featureOn ?? (() => isAiFeatureOn("seller_tips", { env }));
-  if (!(await featureOn())) return { emailed: 0, drafted: 0, reason: "off" };
+  if (!(await featureOn())) return { emailed: 0, drafted: 0, reason: "off", deferred: 0 };
 
-  const sellers = (deps.sellers ?? (await loadTipSellers(now))).filter((seller) => !seller.alreadySent).slice(0, SELLER_CAP);
+  // Opted-out sellers and sellers already handled this week are left out before the batch is sized.
+  const remaining = (deps.sellers ?? (await loadTipSellers(now))).filter(
+    (seller) => !seller.alreadySent && !seller.tipsEmailOptOut,
+  );
+  const batchSize = computeDynamicWeeklyBatchSize({
+    remainingEligible: remaining.length,
+    remainingRunsThisWeek: remainingRunsThisWeek(now, WEEKLY_TIPS_SCHEDULE),
+    perRunCeiling: WEEKLY_TIPS_PER_RUN_CEILING,
+  });
+  const sellers = remaining.slice(0, batchSize);
+  const clock = deps.clock ?? Date.now;
+  const startedAt = clock();
+  const timeBudgetMs = deps.timeBudgetMs ?? RUN_TIME_BUDGET_MS;
   const run = deps.run ?? runAi;
   const send = deps.send ?? ((message: TipEmail) => sendTipEmail(message, { env }));
   const save =
@@ -287,7 +328,11 @@ export async function runWeeklySellerTips(
 
   let emailed = 0;
   let drafted = 0;
+  let handled = 0;
   for (const seller of sellers) {
+    // Stop cleanly before the function limit. Sellers not reached have no row yet, so a later run this week picks them up.
+    if (clock() - startedAt >= timeBudgetMs) break;
+    handled += 1;
     const result = await run(tipsPromptFor(env), { statsJson: seller.statsJson }, { userId: seller.userId }, { env });
     if (!result.ok) continue;
     const data = presentSellerTips(result.data, env);
@@ -308,7 +353,7 @@ export async function runWeeklySellerTips(
       continue;
     }
     drafted += 1;
-    if (!seller.tipsEmailOptIn || !canSendTips(env) || !secret) continue;
+    if (seller.tipsEmailOptOut || !canSendTips(env) || !secret) continue;
     const delivery = await send({
       to: seller.email,
       name: seller.name,
@@ -323,13 +368,17 @@ export async function runWeeklySellerTips(
       // The row already blocks a second send this week.
     }
   }
-  return { emailed, drafted, reason: "ran" };
+  return { emailed, drafted, reason: "ran", deferred: remaining.length - handled };
 }
 
-export async function setTipsEmailOptIn(userId: string, optedIn: boolean): Promise<void> {
+/**
+ * Records the seller's weekly tips email choice. Upserts, so it works when the seller has no
+ * SellerAiPrefs row yet. tipsEmailOptIn is written as the opposite so the old column stays consistent.
+ */
+export async function setTipsEmailOptOut(userId: string, optedOut: boolean): Promise<void> {
   await prisma.sellerAiPrefs.upsert({
     where: { userId },
-    create: { userId, tipsEmailOptIn: optedIn },
-    update: { tipsEmailOptIn: optedIn },
+    create: { userId, tipsEmailOptOut: optedOut, tipsEmailOptIn: !optedOut },
+    update: { tipsEmailOptOut: optedOut, tipsEmailOptIn: !optedOut },
   });
 }

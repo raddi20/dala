@@ -154,7 +154,7 @@ test("weekly tip emails do not invite an upgrade while payments are off", async 
     email: "amina@example.com",
     name: "Amina",
     storefrontId: "shop_1",
-    tipsEmailOptIn: true,
+    tipsEmailOptOut: false,
     alreadySent: false,
     statsJson: "{}",
   };

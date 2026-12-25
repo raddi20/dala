@@ -7,7 +7,7 @@ import {
   runVisibilityTips,
   visibilityEmailText,
   type VisibilitySeller,
-  VISIBILITY_SELLER_CAP,
+  VISIBILITY_PER_RUN_CEILING,
 } from "@/lib/seller-mail/visibility";
 import { shouldSkipSellerEmail } from "@/lib/seller-mail/demo";
 
@@ -129,7 +129,7 @@ test("unsubscribe is honored and flag gates sending", async () => {
   });
   assert.equal(result.emailed, 1);
   assert.equal(mailed.length, 1);
-  assert.equal(VISIBILITY_SELLER_CAP > 0, true);
+  assert.equal(VISIBILITY_PER_RUN_CEILING > 0, true);
   assert.match(
     visibilityEmailText({
       name: "Amina",

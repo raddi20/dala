@@ -494,7 +494,12 @@ model SellerAiPrefs {
   userId         String    @id
   aiConsentAt    DateTime?
   language       String    @default("en")
+  // Old opt-in flag. No longer read: rows created before the opt-out switch default to false
+  // without the seller choosing anything. Kept so the column stays; written alongside tipsEmailOptOut.
   tipsEmailOptIn Boolean   @default(false)
+  // Weekly AI seller tips are opt-out. Default false = may receive them (also when no row exists).
+  // The one-click unsubscribe link and the Account > Your week toggle set this to true.
+  tipsEmailOptOut Boolean  @default(false)
   updatedAt      DateTime  @updatedAt
 }
 

@@ -1,11 +1,20 @@
 import { defaultSiteUrl } from "@/lib/brand";
 import { canSendMail, sendMail, type TipEmail } from "@/lib/email/zeptomail";
 import { prisma } from "@/lib/prisma";
-import { shouldSkipSellerEmail } from "@/lib/seller-mail/demo";
+import { blockedSellerEmailReason } from "@/lib/seller-mail/blocked-domains";
+import {
+  computeDynamicWeeklyBatchSize,
+  remainingRunsThisWeek,
+  RUN_TIME_BUDGET_MS,
+  VISIBILITY_TIPS_SCHEDULE,
+} from "@/lib/seller-mail/weekly-batch";
 import { computeShopGaps, gapTips, shopLooksComplete, visibilityDue, type ShopGaps } from "@/lib/seller-mail/gaps";
 import { visibilityUnsubscribeUrl } from "@/lib/seller-mail/unsubscribe";
 
-export const VISIBILITY_SELLER_CAP = 40;
+/** Most shops one run emails, even when the dynamic batch is larger. The time budget is the real guard. */
+export const VISIBILITY_PER_RUN_CEILING = 150;
+/** Most published shops read per run. Well above the number of Rangach shops. */
+const SHOP_SCAN_LIMIT = 5000;
 
 export type VisibilitySeller = {
   userId: string;
@@ -52,7 +61,7 @@ export function visibilityEmailText(input: {
 
 export async function loadVisibilitySellers(now: Date): Promise<VisibilitySeller[]> {
   const shops = await prisma.storefront.findMany({
-    where: { published: true, hidden: false },
+    where: { published: true, ...{ ["hidden"]: false as const } },
     select: {
       id: true,
       slug: true,
@@ -78,13 +87,14 @@ export async function loadVisibilitySellers(now: Date): Promise<VisibilitySeller
       offerings: { where: { archived: false }, select: { imageUrl: true } },
       branches: { select: { hours: true, phone: true } },
     },
-    take: 200,
+    orderBy: { id: "asc" },
+    take: SHOP_SCAN_LIMIT,
   });
 
   const sellers: VisibilitySeller[] = [];
   for (const shop of shops) {
     if (shop.user.suspended) continue;
-    if (shouldSkipSellerEmail({ email: shop.user.email, shopName: shop.user.name })) continue;
+    if (blockedSellerEmailReason({ email: shop.user.email, shopName: shop.user.name })) continue;
     const hasSocialHandle = Boolean(
       shop.instagramHandle.trim() || shop.facebookHandle.trim() || shop.xHandle.trim() || shop.tiktokHandle.trim(),
     );
@@ -122,18 +132,30 @@ export async function runVisibilityTips(
     sellers?: VisibilitySeller[];
     send?: (message: TipEmail) => Promise<"sent" | "skipped" | "failed">;
     markSent?: (storefrontId: string, at: Date) => Promise<void>;
+    /** Wall clock in ms, for the time budget. */
+    clock?: () => number;
+    timeBudgetMs?: number;
   } = {},
-): Promise<{ emailed: number; skipped: number; reason: "off" | "ran" }> {
+): Promise<{ emailed: number; skipped: number; reason: "off" | "ran"; deferred: number }> {
   const now = deps.now ?? new Date();
   const env = deps.env ?? process.env;
-  if (!canSendVisibilityEmail(env)) return { emailed: 0, skipped: 0, reason: "off" };
+  if (!canSendVisibilityEmail(env)) return { emailed: 0, skipped: 0, reason: "off", deferred: 0 };
 
   const secret = env.CRON_SECRET?.trim() || env.AUTH_SECRET?.trim() || "";
-  if (!secret) return { emailed: 0, skipped: 0, reason: "off" };
+  if (!secret) return { emailed: 0, skipped: 0, reason: "off", deferred: 0 };
 
-  const sellers = (deps.sellers ?? (await loadVisibilitySellers(now)))
-    .filter((seller) => !seller.optOut)
-    .slice(0, VISIBILITY_SELLER_CAP);
+  // Shops that opted out are left out before the batch is sized. loadVisibilitySellers already
+  // drops shops that are not due, which includes every shop emailed in the last 7 days.
+  const remaining = (deps.sellers ?? (await loadVisibilitySellers(now))).filter((seller) => !seller.optOut);
+  const batchSize = computeDynamicWeeklyBatchSize({
+    remainingEligible: remaining.length,
+    remainingRunsThisWeek: remainingRunsThisWeek(now, VISIBILITY_TIPS_SCHEDULE),
+    perRunCeiling: VISIBILITY_PER_RUN_CEILING,
+  });
+  const sellers = remaining.slice(0, batchSize);
+  const clock = deps.clock ?? Date.now;
+  const startedAt = clock();
+  const timeBudgetMs = deps.timeBudgetMs ?? RUN_TIME_BUDGET_MS;
 
   const send = deps.send ?? ((message: TipEmail) => sendMail(message, { env }));
   const markSent =
@@ -145,7 +167,11 @@ export async function runVisibilityTips(
 
   let emailed = 0;
   let skipped = 0;
+  let handled = 0;
   for (const seller of sellers) {
+    // Stop cleanly before the function limit. Shops not reached stay due, so a later run picks them up.
+    if (clock() - startedAt >= timeBudgetMs) break;
+    handled += 1;
     const tips = gapTips(seller.gaps);
     if (tips.length === 0) {
       skipped += 1;
@@ -174,7 +200,7 @@ export async function runVisibilityTips(
       skipped += 1;
     }
   }
-  return { emailed, skipped, reason: "ran" };
+  return { emailed, skipped, reason: "ran", deferred: remaining.length - handled };
 }
 
 export async function setVisibilityEmailOptOut(userId: string, optOut: boolean): Promise<void> {

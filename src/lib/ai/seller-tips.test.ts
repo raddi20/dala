@@ -36,7 +36,7 @@ function seller(overrides: Partial<TipSeller> = {}): TipSeller {
     email: "amina@example.com",
     name: "Amina",
     storefrontId: "shop_1",
-    tipsEmailOptIn: false,
+    tipsEmailOptOut: false,
     alreadySent: false,
     statsJson,
     ...overrides,
@@ -71,7 +71,7 @@ test("flags off still purge old stats and do not draft or send", async () => {
   const result = await runWeeklySellerTips({
     now: new Date("2026-10-05T05:00:00Z"),
     env: env({}),
-    sellers: [seller({ tipsEmailOptIn: true })],
+    sellers: [seller({ tipsEmailOptOut: false })],
     purge: async () => {
       purged += 1;
       return 1;
@@ -81,19 +81,19 @@ test("flags off still purge old stats and do not draft or send", async () => {
       return "sent";
     },
   });
-  assert.deepEqual(result, { emailed: 0, drafted: 0, reason: "off" });
+  assert.deepEqual(result, { emailed: 0, drafted: 0, reason: "off", deferred: 0 });
   assert.equal(purged, 1);
   assert.equal(sends, 0);
 });
 
-test("a seller who has not opted in is not emailed", async () => {
+test("a seller who opted out is not emailed, and does not use up the weekly cap", async () => {
   let sends = 0;
   const saved: string[] = [];
   const result = await runWeeklySellerTips({
     now: new Date("2026-10-05T05:00:00Z"),
     env: mailEnv,
     featureOn: async () => true,
-    sellers: [seller()],
+    sellers: [seller({ tipsEmailOptOut: true })],
     purge: async () => 0,
     run: async () => ({
       ok: true,
@@ -111,19 +111,19 @@ test("a seller who has not opted in is not emailed", async () => {
       saved.push(row.userId);
     },
   });
-  assert.deepEqual(result, { emailed: 0, drafted: 1, reason: "ran" });
+  assert.deepEqual(result, { emailed: 0, drafted: 0, reason: "ran", deferred: 0 });
   assert.equal(sends, 0);
-  assert.deepEqual(saved, ["user_1"]);
+  assert.deepEqual(saved, []);
 });
 
-test("an opted-in seller is emailed once, with an unsubscribe link", async () => {
+test("a seller who has not opted out is emailed once, with an unsubscribe link", async () => {
   const mailed: string[] = [];
   const result = await runWeeklySellerTips({
     now: new Date("2026-10-05T05:00:00Z"),
     env: mailEnv,
     origin: "https://rangach.co.ke",
     featureOn: async () => true,
-    sellers: [seller({ tipsEmailOptIn: true }), seller({ userId: "user_2", alreadySent: true, tipsEmailOptIn: true })],
+    sellers: [seller({ tipsEmailOptOut: false }), seller({ userId: "user_2", alreadySent: true, tipsEmailOptOut: false })],
     purge: async () => 0,
     run: async () => ({
       ok: true,
@@ -154,7 +154,7 @@ test("an empty tip list is not stored or emailed", async () => {
   const result = await runWeeklySellerTips({
     env: mailEnv,
     featureOn: async () => true,
-    sellers: [seller({ tipsEmailOptIn: true })],
+    sellers: [seller({ tipsEmailOptOut: false })],
     purge: async () => 0,
     run: async () => ({
       ok: true,
@@ -185,7 +185,7 @@ test("the weekly cron rejects a missing secret", async () => {
     new Request("http://localhost/api/ai/cron/weekly-tips", { headers: { authorization: "Bearer long-secret" } }),
     {
       env: secret,
-      run: async () => ({ emailed: 0, drafted: 0, reason: "off" }),
+      run: async () => ({ emailed: 0, drafted: 0, reason: "off" as const, deferred: 0 }),
     },
   );
   assert.equal(allowed.status, 200);
