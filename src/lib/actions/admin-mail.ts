@@ -1,5 +1,6 @@
 "use server";
 
+import { signOutgoingMail } from "@/lib/email/signature";
 import { deliverMail, type MailDelivery } from "@/lib/email/zeptomail";
 import { requireAdmin } from "@/lib/session";
 
@@ -8,10 +9,10 @@ export async function sendAdminTestEmail(prev: MailDelivery | null, formData: Fo
   void prev;
   void formData;
   const admin = await requireAdmin();
-  return deliverMail({
+  return deliverMail(signOutgoingMail({
     to: admin.email,
     name: admin.name || "Rangach Admin",
     subject: "Rangach mail test",
     text: "This is a test email from the Rangach admin page. If you can read it, ZeptoMail accepted the message.",
-  });
+  }));
 }

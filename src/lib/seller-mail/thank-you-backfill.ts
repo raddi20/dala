@@ -1,5 +1,6 @@
 import { cronAuthorized } from "@/lib/ai/cron-auth";
 import { defaultSiteUrl } from "@/lib/brand";
+import { signOutgoingMail } from "@/lib/email/signature";
 import { sendMail, type TipEmail } from "@/lib/email/zeptomail";
 import { prisma } from "@/lib/prisma";
 import { shouldSkipSellerEmail } from "@/lib/seller-mail/demo";
@@ -63,7 +64,7 @@ export function buildBackfillThankYouMessage(
   if (shop.thankYouEmailSentAt) return null;
   const baseOrigin = origin.replace(/\/$/, "");
   const shopUrl = `${baseOrigin}/b/${encodeURIComponent(shop.slug)}`;
-  return {
+  return signOutgoingMail({
     to: shop.email,
     name: shop.ownerName || shop.shopName,
     subject: "Your Rangach shop is live",
@@ -73,7 +74,7 @@ export function buildBackfillThankYouMessage(
       shopUrl,
       origin: baseOrigin,
     }),
-  };
+  });
 }
 
 export function isEligibleForThankYouBackfill(shop: BackfillCandidate): boolean {

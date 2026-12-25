@@ -1,4 +1,9 @@
 import { renderNewYear2027Html, TEMPLATE_NEW_YEAR_2027 } from "@/lib/broadcast/rich-templates";
+import {
+  TEAM_SIGNATURE_TEXT,
+  teamSignatureHtmlBlock,
+  withTeamSignatureText,
+} from "@/lib/email/signature";
 
 /** Broadcast email templates: the Merry Christmas 2026 preset, {Name} personalization, and HTML rendering. */
 
@@ -61,7 +66,11 @@ function linkifyEscaped(escaped: string): string {
  * Blank lines separate paragraphs; single line breaks become <br>. Everything is HTML-escaped first.
  */
 export function renderBroadcastHtml(personalizedText: string, subject: string): string {
-  const paragraphs = personalizedText
+  const signed = withTeamSignatureText(personalizedText);
+  const sigAt = signed.indexOf(TEAM_SIGNATURE_TEXT);
+  const beforeSignature = sigAt === -1 ? signed : signed.slice(0, sigAt);
+  const afterSignature = sigAt === -1 ? "" : signed.slice(sigAt + TEAM_SIGNATURE_TEXT.length);
+  const paragraphs = beforeSignature
     .replace(/\r\n?/g, "\n")
     .split(/\n{2,}/)
     .map((block) => block.replace(/^\n+|\n+$/g, ""))
@@ -71,6 +80,19 @@ export function renderBroadcastHtml(personalizedText: string, subject: string): 
       return `<p style="margin:0 0 18px;font-size:16px;line-height:1.65;color:#141a24;">${lines.join("<br>")}</p>`;
     })
     .join("\n");
+  const footerLines = afterSignature
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+    .map((line) => linkifyEscaped(escapeHtml(line)));
+  const signatureBlock =
+    sigAt === -1
+      ? ""
+      : `${teamSignatureHtmlBlock()}${
+          footerLines.length > 0
+            ? `\n<p style="margin:18px 0 0;font-size:13px;line-height:1.5;color:#5c6573;">${footerLines.join("<br>")}</p>`
+            : ""
+        }`;
   const safeSubject = escapeHtml(subject);
   return `<!DOCTYPE html>
 <html lang="en">
@@ -86,11 +108,9 @@ export function renderBroadcastHtml(personalizedText: string, subject: string): 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#ffffff;border:1px solid #e8e0d4;border-radius:14px;overflow:hidden;">
 <tr><td style="background:#1a2436;padding:22px 32px;font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:1.2;color:#fbf1dc;letter-spacing:0.2px;">Rangach</td></tr>
 <tr><td style="height:4px;background:#c8881a;font-size:0;line-height:0;">&nbsp;</td></tr>
-<tr><td style="padding:32px 32px 14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
+<tr><td style="padding:32px 32px 28px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;">
 ${paragraphs}
-</td></tr>
-<tr><td style="padding:16px 32px 24px;border-top:1px solid #ece4d4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:13px;line-height:1.5;color:#5c6573;">
-<a href="${BROADCAST_SITE_URL}" style="color:#5c6573;text-decoration:underline;">www.rangach.co.ke</a>
+${signatureBlock}
 </td></tr>
 </table>
 </td></tr>
@@ -103,7 +123,7 @@ export type RenderedBroadcast = { subject: string; text: string; html: string };
 
 /**
  * Renders one recipient's copy. templateKey "new_year_2027" uses the approved rich layout for the HTML part;
- * the plain-text part is always the personalized bodyText. Unknown or missing keys render the plain layout.
+ * the plain-text part is always the personalized bodyText. Both parts end with the branded team signature. Unknown or missing keys render the plain layout.
  */
 export function renderBroadcast(input: {
   subject: string;
@@ -111,7 +131,7 @@ export function renderBroadcast(input: {
   name: string | null | undefined;
   templateKey?: string | null;
 }): RenderedBroadcast {
-  const text = personalizeText(input.bodyText.replace(/\r\n?/g, "\n"), input.name);
+  const text = withTeamSignatureText(personalizeText(input.bodyText.replace(/\r\n?/g, "\n"), input.name));
   const html =
     input.templateKey === TEMPLATE_NEW_YEAR_2027
       ? renderNewYear2027Html(input.name)

@@ -4,6 +4,7 @@ import { AuthError } from "next-auth";
 import { passwordLoginAllowed, normalizeEmail } from "@/lib/admin-access";
 import { signIn } from "@/auth";
 import { appName, defaultSiteUrl } from "@/lib/brand";
+import { signOutgoingMail } from "@/lib/email/signature";
 import { canSendMail, mailConfigProblems, sendMail, zeptoSkipLine } from "@/lib/email/zeptomail";
 import { clientAddress } from "@/lib/client-address";
 import { limitPasswordReset } from "@/lib/rate-limit";
@@ -60,12 +61,12 @@ export async function requestPasswordReset(_prev: ActionState, formData: FormDat
     if (token) {
       const link = resetPasswordLink(defaultSiteUrl(), token, field(formData, "next"));
       const product = appName();
-      mailResult = await sendMail({
+      mailResult = await sendMail(signOutgoingMail({
         to: account.email,
         name: account.name,
         subject: `Reset your ${product} password`,
         text: resetEmailText(account.name, link, product),
-      });
+      }));
     }
   }
   console.info(

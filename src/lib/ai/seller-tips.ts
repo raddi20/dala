@@ -3,6 +3,7 @@ import { isAiFeatureOn } from "@/lib/ai/flags";
 import { sellerTipsPrompt, type SellerTipsResult } from "@/lib/ai/prompts/seller-tips";
 import { runAi } from "@/lib/ai/run";
 import { statRetentionCutoff } from "@/lib/stats/retention";
+import { signOutgoingMail } from "@/lib/email/signature";
 import { canSendTips, sendTipEmail, type TipEmail } from "@/lib/email/zeptomail";
 import { paymentsLive } from "@/lib/payments/live";
 import { defaultSiteUrl } from "@/lib/brand";
@@ -354,12 +355,12 @@ export async function runWeeklySellerTips(
     }
     drafted += 1;
     if (seller.tipsEmailOptOut || !canSendTips(env) || !secret) continue;
-    const delivery = await send({
+    const delivery = await send(signOutgoingMail({
       to: seller.email,
       name: seller.name,
       subject: "Your week on Rangach",
       text: tipEmailText(seller.name, data, unsubscribeUrl(origin, seller.userId, secret)),
-    });
+    }));
     if (delivery !== "sent") continue;
     try {
       await markEmailed(seller.userId, weekStart, now);

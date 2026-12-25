@@ -1,4 +1,5 @@
 import { defaultSiteUrl } from "@/lib/brand";
+import { signOutgoingMail } from "@/lib/email/signature";
 import { sendMail, type TipEmail } from "@/lib/email/zeptomail";
 import { prisma } from "@/lib/prisma";
 import { shouldSkipSellerEmail } from "@/lib/seller-mail/demo";
@@ -45,12 +46,12 @@ export function buildThankYouMessage(shop: ThankYouShop, origin = defaultSiteUrl
   if (shop.wasAlreadyPublished) return null;
   if (shop.thankYouEmailSentAt) return null;
   const shopUrl = `${origin.replace(/\/$/, "")}/b/${encodeURIComponent(shop.slug)}`;
-  return {
+  return signOutgoingMail({
     to: shop.email,
     name: shop.ownerName || shop.shopName,
     subject: "Your Rangach shop is live",
     text: thankYouEmailText({ ownerName: shop.ownerName, shopName: shop.shopName, shopUrl }),
-  };
+  });
 }
 
 /**

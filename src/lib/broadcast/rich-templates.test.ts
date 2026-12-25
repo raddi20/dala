@@ -12,6 +12,7 @@ import {
   renderNewYear2027Html,
 } from "@/lib/broadcast/rich-templates";
 import { personalizeText, renderBroadcast } from "@/lib/broadcast/template";
+import { TEAM_SIGNATURE_TEXT, teamSignatureHtmlBlock, withTeamSignatureText } from "@/lib/email/signature";
 import { describeScheduledFor, parseScheduledFor } from "@/lib/broadcast/schedule";
 
 const assets = "/workspace/rangach-new-year-2027";
@@ -47,7 +48,16 @@ test("rich HTML matches the approved sample with the hosted banner and personali
   const html = renderNewYear2027Html("Achieng");
   const sample = approvedSample();
   if (sample) {
-    const expected = sample.replace('src="ny2027-banner-1120.png"', `src="${NEW_YEAR_2027_BANNER_URL}"`);
+    // The approved sample, with the branded team signature in place of the old sign-off name and footer.
+    const oldSignoff =
+      "<p style=\"margin:0 0 22px;font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.5;color:#1a2436;\">Kevin &amp; the Rangach team</p>";
+    const base = sample.replace('src="ny2027-banner-1120.png"', `src="${NEW_YEAR_2027_BANNER_URL}"`);
+    assert.ok(base.includes(oldSignoff));
+    assert.ok(base.includes("<!-- Footer -->"));
+    const expected = base
+      .replace(oldSignoff, teamSignatureHtmlBlock())
+      .replace(/\n\n<!-- Footer -->[\s\S]*?<\/td><\/tr>\n<\/table>/, "\n</table>");
+    assert.equal(expected.includes("<!-- Footer -->"), false);
     assert.equal(html.trim(), expected.trim());
   }
   assert.ok(html.includes(`src="https://www.rangach.co.ke/email/ny2027-banner.png"`));
@@ -76,7 +86,10 @@ test("blank names fall back to \"there\" and names are HTML-escaped in the rich 
 test("renderBroadcast uses the rich layout only for the new_year_2027 key", () => {
   const rich = renderBroadcast({ subject: NEW_YEAR_2027_SUBJECT, bodyText: NEW_YEAR_2027_BODY, name: "Achieng", templateKey: "new_year_2027" });
   assert.equal(rich.html, renderNewYear2027Html("Achieng"));
-  assert.equal(rich.text, personalizeText(NEW_YEAR_2027_BODY, "Achieng"));
+  assert.equal(rich.text, withTeamSignatureText(personalizeText(NEW_YEAR_2027_BODY, "Achieng")));
+  assert.ok(rich.text.endsWith(`Warmly,\n\n${TEAM_SIGNATURE_TEXT}`));
+  assert.equal(rich.html.split("<!-- Rangach email signature (").length - 1, 1);
+  assert.equal(rich.html.includes("Kevin &amp; the Rangach team</p>"), false);
   assert.equal(rich.subject, NEW_YEAR_2027_SUBJECT);
   for (const key of [undefined, null, "plain", "unknown"]) {
     const plain = renderBroadcast({ subject: "S", bodyText: "Hi {Name},", name: "Achieng", templateKey: key });

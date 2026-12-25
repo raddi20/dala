@@ -1,3 +1,4 @@
+import { withTeamSignatureText } from "@/lib/email/signature";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -197,9 +198,10 @@ test("personalization reaches the mail sender", async () => {
   });
   assert.equal(messages.length, 30);
   const blank = messages.find((m) => m.to === "user00@gmail.com");
-  assert.equal(blank?.text, "Hi there,\n\nMerry Christmas!");
+  assert.equal(blank?.text, withTeamSignatureText("Hi there,\n\nMerry Christmas!"));
   const named = messages.find((m) => m.to === "user01@gmail.com");
-  assert.equal(named?.text, "Hi User 1,\n\nMerry Christmas!");
+  assert.equal(named?.text, withTeamSignatureText("Hi User 1,\n\nMerry Christmas!"));
+  assert.ok(named?.html?.includes("<!-- Rangach email signature"));
   assert.match(named?.html ?? "", /Hi User 1,/);
 });
 

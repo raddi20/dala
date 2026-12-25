@@ -1,9 +1,11 @@
 /**
- * Rich broadcast layouts. The New Year 2027 layout matches Kevin's approved sample exactly,
- * with the hosted banner at https://www.rangach.co.ke/email/ny2027-banner.png.
+ * Rich broadcast layouts. The New Year 2027 layout matches Kevin's approved sample,
+ * with the hosted banner at https://www.rangach.co.ke/email/ny2027-banner.png, and closes with the
+ * approved branded team signature in place of the old "Kevin & the Rangach team" sign-off and footer.
  */
 
 import { escapeHtml, greetingName } from "@/lib/broadcast/template";
+import { teamSignatureHtmlBlock } from "@/lib/email/signature";
 
 export const TEMPLATE_PLAIN = "plain";
 export const TEMPLATE_NEW_YEAR_2027 = "new_year_2027";
@@ -90,13 +92,7 @@ export function renderNewYear2027Html(name: string | null | undefined): string {
 </table>
 
 <p style="margin:0 0 4px;font-size:16px;line-height:1.65;color:#141a24;">Warmly,</p>
-<p style="margin:0 0 22px;font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.5;color:#1a2436;">Kevin &amp; the Rangach team</p>
-</td></tr>
-
-<!-- Footer -->
-<tr><td align="center" style="padding:18px 32px 24px;border-top:1px solid #ece4d4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:13px;line-height:1.6;color:#5c6573;">
-<div style="font-family:Georgia,'Times New Roman',serif;font-size:15px;color:#1a2436;margin-bottom:4px;">Rangach</div>
-<a href="https://www.rangach.co.ke" style="color:#5c6573;text-decoration:underline;">www.rangach.co.ke</a>
+${teamSignatureHtmlBlock()}
 </td></tr>
 </table>
 </td></tr>
