@@ -21,6 +21,7 @@ export const ADMIN_SECTIONS: readonly AdminSection[] = [
   { href: "/admin/recruiters", label: "Recruiters", blurb: "Shop recruiter links, QR codes, and shop counts." },
   { href: "/admin/activity", label: "Activity", blurb: "Recent admin actions from the audit log." },
   { href: "/admin/mail", label: "Mail", blurb: "Test the password reset mail." },
+  { href: "/admin/broadcast", label: "Broadcast", blurb: "Email active users, such as the Merry Christmas note." },
   { href: "/admin/phones", label: "Phone numbers", blurb: "Clean up phone and WhatsApp numbers." },
   { href: "/admin/business", label: "Business sign-ups", blurb: "Business leads and export." },
   { href: "/admin/orders", label: "Protected orders", blurb: "Orders paid through Paystack." },
