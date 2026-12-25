@@ -1,5 +1,7 @@
 import { crossSitePost, jsonNoStore, requireAdminApi } from "@/lib/broadcast/admin-api";
-import { createBroadcastCampaign, loadBroadcastSelection, recentCampaigns } from "@/lib/broadcast/campaigns";
+import { createBroadcastCampaign, loadBroadcastSelection, recentCampaigns, scheduledCampaigns } from "@/lib/broadcast/campaigns";
+import { normalizeTemplateKey } from "@/lib/broadcast/rich-templates";
+import { parseScheduledFor } from "@/lib/broadcast/schedule";
 import { broadcastContentError } from "@/lib/broadcast/template";
 
 export const dynamic = "force-dynamic";
@@ -15,10 +17,14 @@ export async function GET() {
     excluded: selection.excluded.length,
     excludedByReason: selection.excludedByReason,
     campaigns: await recentCampaigns(),
+    scheduled: await scheduledCampaigns(),
   });
 }
 
-/** Creates a campaign and snapshots its recipients. Sends nothing by itself. */
+/**
+ * Creates a campaign and snapshots its recipients. Sends nothing by itself.
+ * With scheduledFor (a future ISO time with zone) the campaign is stored as SCHEDULED and the cron sends it.
+ */
 export async function POST(request: Request) {
   const gate = await requireAdminApi();
   if (gate.response) return gate.response;
@@ -33,6 +39,10 @@ export async function POST(request: Request) {
   const bodyText = typeof body.bodyText === "string" ? body.bodyText : "";
   const expectedCount = typeof body.expectedCount === "number" ? body.expectedCount : NaN;
   const clientKey = typeof body.clientKey === "string" ? body.clientKey.slice(0, 80) : null;
+  const templateKey = normalizeTemplateKey(body.templateKey);
+  if (!templateKey) return jsonNoStore({ error: "Unknown template." }, 400);
+  const schedule = parseScheduledFor(body.scheduledFor);
+  if (!schedule.ok) return jsonNoStore({ error: schedule.error }, 400);
   const contentError = broadcastContentError(subject, bodyText);
   if (contentError) return jsonNoStore({ error: contentError }, 400);
   if (!Number.isInteger(expectedCount) || expectedCount < 1) {
@@ -43,6 +53,8 @@ export async function POST(request: Request) {
     bodyText,
     expectedCount,
     clientKey,
+    templateKey,
+    scheduledFor: schedule.at,
     admin: { id: gate.admin.id, email: gate.admin.email },
   });
   if (!result.ok) return jsonNoStore({ error: result.error, currentCount: result.currentCount }, result.status);

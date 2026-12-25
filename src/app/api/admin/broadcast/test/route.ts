@@ -1,6 +1,7 @@
 import { crossSitePost, jsonNoStore, requireAdminApi } from "@/lib/broadcast/admin-api";
 import { isValidBroadcastEmail, normalizeBroadcastEmail } from "@/lib/broadcast/recipients";
 import { broadcastContentError, greetingName, renderBroadcast } from "@/lib/broadcast/template";
+import { normalizeTemplateKey } from "@/lib/broadcast/rich-templates";
 import { deliverMail } from "@/lib/email/zeptomail";
 
 export const dynamic = "force-dynamic";
@@ -21,11 +22,13 @@ export async function POST(request: Request) {
   }
   const subject = typeof body.subject === "string" ? body.subject : "";
   const bodyText = typeof body.bodyText === "string" ? body.bodyText : "";
+  const templateKey = normalizeTemplateKey(body.templateKey);
+  if (!templateKey) return jsonNoStore({ error: "Unknown template." }, 400);
   const contentError = broadcastContentError(subject, bodyText);
   if (contentError) return jsonNoStore({ error: contentError }, 400);
   const to = normalizeBroadcastEmail(typeof body.to === "string" && body.to.trim() ? body.to : gate.admin.email);
   if (!isValidBroadcastEmail(to)) return jsonNoStore({ error: "Enter a valid test email address." }, 400);
-  const rendered = renderBroadcast({ subject, bodyText, name: gate.admin.name });
+  const rendered = renderBroadcast({ subject, bodyText, name: gate.admin.name, templateKey });
   const delivery = await deliverMail({
     to,
     name: greetingName(gate.admin.name),

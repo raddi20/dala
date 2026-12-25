@@ -835,8 +835,14 @@ model BroadcastCampaign {
   subject         String
   // Plain-text template. {Name} is replaced per recipient when each message is sent.
   bodyText        String
-  // READY (snapshotted, nothing sent yet), SENDING, COMPLETED (no pending or in-flight rows left).
+  // Layout used when rendering: "plain" (branded plain-text layout) or a rich preset such as "new_year_2027".
+  templateKey     String    @default("plain")
+  // READY (snapshotted, nothing sent yet), SCHEDULED (waiting for scheduledFor), SENDING,
+  // COMPLETED (no pending or in-flight rows left), CANCELED (a scheduled campaign canceled before it started).
   status          String    @default("READY")
+  // When set, the campaign was scheduled and the broadcast cron sends it once this time has passed.
+  scheduledFor    DateTime?
+  canceledAt      DateTime?
   totalRecipients Int       @default(0)
   sentCount       Int       @default(0)
   failedCount     Int       @default(0)
@@ -849,6 +855,7 @@ model BroadcastCampaign {
   recipients BroadcastRecipient[]
 
   @@index([createdAt])
+  @@index([status, scheduledFor])
 }
 
 // One row per recipient of a campaign, snapshotted when the campaign is created.

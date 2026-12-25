@@ -1,3 +1,5 @@
+import { renderNewYear2027Html, TEMPLATE_NEW_YEAR_2027 } from "@/lib/broadcast/rich-templates";
+
 /** Broadcast email templates: the Merry Christmas 2026 preset, {Name} personalization, and HTML rendering. */
 
 export const BROADCAST_SITE_URL = "https://www.rangach.co.ke";
@@ -99,9 +101,22 @@ ${paragraphs}
 
 export type RenderedBroadcast = { subject: string; text: string; html: string };
 
-export function renderBroadcast(input: { subject: string; bodyText: string; name: string | null | undefined }): RenderedBroadcast {
+/**
+ * Renders one recipient's copy. templateKey "new_year_2027" uses the approved rich layout for the HTML part;
+ * the plain-text part is always the personalized bodyText. Unknown or missing keys render the plain layout.
+ */
+export function renderBroadcast(input: {
+  subject: string;
+  bodyText: string;
+  name: string | null | undefined;
+  templateKey?: string | null;
+}): RenderedBroadcast {
   const text = personalizeText(input.bodyText.replace(/\r\n?/g, "\n"), input.name);
-  return { subject: input.subject.trim(), text, html: renderBroadcastHtml(text, input.subject.trim()) };
+  const html =
+    input.templateKey === TEMPLATE_NEW_YEAR_2027
+      ? renderNewYear2027Html(input.name)
+      : renderBroadcastHtml(text, input.subject.trim());
+  return { subject: input.subject.trim(), text, html };
 }
 
 export function broadcastContentError(subject: string, bodyText: string): string | null {

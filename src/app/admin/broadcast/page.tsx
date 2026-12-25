@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AdminBroadcast } from "@/components/admin-broadcast";
-import { loadBroadcastSelection, recentCampaigns } from "@/lib/broadcast/campaigns";
+import { loadBroadcastSelection, recentCampaigns, scheduledCampaigns } from "@/lib/broadcast/campaigns";
 import { requireAdmin } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Broadcast" };
@@ -16,6 +16,7 @@ export default async function AdminBroadcastPage() {
     excluded: selection.excluded.length,
     excludedByReason: selection.excludedByReason as Record<string, number>,
     campaigns: await recentCampaigns(),
+    scheduled: await scheduledCampaigns(),
   };
 
   return (

@@ -23,5 +23,6 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   }
   const result = await sendBroadcastBatch(id, { batchSize });
   if (!result) return jsonNoStore({ error: "Campaign not found." }, 404);
+  if (result.blocked) return jsonNoStore({ error: result.blocked, campaign: result.campaign }, 409);
   return jsonNoStore(result);
 }
