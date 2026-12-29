@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { EntityContact } from "@/components/entity-contact";
 import { InfoPage, InfoSection } from "@/components/info-page";
 import { AGENT_COOKIE, AGENT_COOKIE_DAYS } from "@/lib/agent-code";
 import { LIST_YOUR_SHOP_PATH, RECRUITER_COOKIE, RECRUITER_COOKIE_DAYS } from "@/lib/recruiter";
 import { appName } from "@/lib/brand";
 import { SEARCH_CACHE_MS } from "@/lib/ai/search-parse";
-import { CONTACT_EMAIL, LEGAL_DRAFT_NOTE, LICENSED_PAYMENT_PROVIDER, legalEntityLabel, publicInfoPage, verifiedProDurationCopy } from "@/lib/public-info";
+import { BUSINESS_PHYSICAL_ADDRESS, CONTACT_EMAIL, LICENSED_PAYMENT_PROVIDER, legalEntityLabel, publicInfoPage, verifiedProDurationCopy } from "@/lib/public-info";
 import { STAT_RETENTION_DAYS } from "@/lib/stats/retention";
 import { VIEW_DEDUPE_MS } from "@/lib/stats/track";
 import { REJECT_PURGE_DAYS } from "@/lib/video/constants";
@@ -32,7 +33,7 @@ const PROCESSORS = [
   },
   {
     name: "ZeptoMail",
-    role: "Sends password-reset emails when someone asks, and optional weekly seller-tip emails when that feature is switched on and the seller has asked for them.",
+    role: "Sends password-reset emails when someone asks, and seller-tip emails when that feature is switched on. Seller-tip emails go to sellers with published shops by default, unless the seller unsubscribes.",
   },
   {
     name: "Paystack",
@@ -50,7 +51,6 @@ export default function PrivacyPage() {
       path="/privacy"
       kicker="Privacy"
       title="Privacy"
-      notice={LEGAL_DRAFT_NOTE}
       lede={`${legalEntityLabel()} is the controller for personal data on ${name}. This note is written for the Kenya Data Protection Act 2019, and for the UK GDPR where you use ${name} from the United Kingdom.`}
     >
       <InfoSection title="Who we are">
@@ -62,6 +62,7 @@ export default function PrivacyPage() {
           </a>
           .
         </p>
+        <p>Controller address: {BUSINESS_PHYSICAL_ADDRESS}.</p>
       </InfoSection>
 
       <InfoSection title="What we collect">
@@ -172,9 +173,29 @@ export default function PrivacyPage() {
         <p>
           Optional tools that need a yes from you. The listing writer sends the sentence you type, and a photo if you
           attached one, to the AI service, and only after you agree. The draft is saved on your account so you can
-          use it. You check it before anything is published. Weekly seller tips are emailed only if you opt in. A shop
+          use it. You check it before anything is published. A shop
           video is uploaded only if you tick the rights and consent box. You can say no and still use the rest of{" "}
           {name}.
+        </p>
+        <p>
+          Seller-tip emails. If your shop is published, has not been hidden by an admin, and your account is not
+          suspended, we send you two separate kinds of seller-tip email by default, unless you unsubscribe.
+        </p>
+        <p>
+          The AI weekly tips email, “Your week on Rangach”, is sent at most once a week. The AI service writes it from
+          your shop’s view and tap counts and a checklist of your listings. You get it only if your shop had a view or
+          a tap in the last 14 days and there is a tip to send. To stop it, open the Unsubscribe link in that email, or
+          sign in and open{" "}
+          <Link href="/account/insights" className="font-semibold text-lake-dark hover:text-lake">
+            Account → Your week
+          </Link>{" "}
+          and press “Stop the weekly email”. You can turn it back on from the same page with “Email me this note”.
+        </p>
+        <p>
+          The shop visibility email, “A few tips for your Rangach shop”, is sent about once a week, or about once every
+          four weeks when your shop looks complete. To stop it, open the Unsubscribe link in that email. There is no
+          setting on your account for this email. Each Unsubscribe link stops only the kind of email it came in and
+          works without signing in.
         </p>
         <p>
           Search can read a sentence with ordinary rules and never call a model. When AI search is switched on, the

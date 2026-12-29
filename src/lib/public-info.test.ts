@@ -19,6 +19,7 @@ import { CHARGE, FEATURED_DAYS, FREE_OFFERING_CAP, PRO_DAYS } from "@/lib/consta
 import { pricingRateNote } from "@/lib/pricing-display";
 import {
   BUSINESS_ADDRESS,
+  BUSINESS_PHYSICAL_ADDRESS,
   BUSINESS_PHONE,
   BUSINESS_PHONE_TEL,
   CONTACT_EMAIL,
@@ -89,19 +90,19 @@ test("the four pages render, name themselves, and show the last-updated date", a
   }
 });
 
-test("terms and privacy name Rangach Ltd and hide the company number until it is set", async () => {
-  assert.equal(LEGAL_ENTITY_NAME, "Rangach Ltd");
-  assert.equal(LEGAL_ENTITY_REG_NO, "");
-  assert.equal(legalEntityLabel(), "Rangach Ltd");
-  assert.equal(legalEntityLabel("Rangach Ltd", "PVT-123456"), "Rangach Ltd (company no. PVT-123456)");
-  assert.equal(legalEntityLabel("Rangach Ltd", "  "), "Rangach Ltd");
+test("terms and privacy name Rangach at Forty One Limited and show the company number", async () => {
+  assert.equal(LEGAL_ENTITY_NAME, "Rangach at Forty One Limited");
+  assert.equal(LEGAL_ENTITY_REG_NO, "PVT-QQ1ZQMWL");
+  assert.equal(legalEntityLabel(), "Rangach at Forty One Limited (company no. PVT-QQ1ZQMWL)");
+  assert.equal(legalEntityLabel("Rangach at Forty One Limited", "PVT-123456"), "Rangach at Forty One Limited (company no. PVT-123456)");
+  assert.equal(legalEntityLabel("Rangach at Forty One Limited", "  "), "Rangach at Forty One Limited");
 
   const terms = renderToStaticMarkup(await TermsPage());
   const privacy = renderToStaticMarkup(await PrivacyPage());
-  assert.ok(terms.includes("Rangach Ltd"));
-  assert.ok(privacy.includes("Rangach Ltd"));
-  assert.equal(terms.includes("company no."), false);
-  assert.equal(privacy.includes("company no."), false);
+  assert.ok(terms.includes("Rangach at Forty One Limited"));
+  assert.ok(privacy.includes("Rangach at Forty One Limited"));
+  assert.ok(terms.includes("Rangach at Forty One Limited (company no. PVT-QQ1ZQMWL)"));
+  assert.ok(privacy.includes("Rangach at Forty One Limited (company no. PVT-QQ1ZQMWL)"));
   assert.equal(terms.includes("[Rangach legal entity, TBC]"), false);
   assert.equal(privacy.includes("[Rangach legal entity, TBC]"), false);
   assert.equal(LEGAL_ENTITY_OWNER, "");
@@ -110,9 +111,23 @@ test("terms and privacy name Rangach Ltd and hide the company number until it is
   assert.equal(legalEntityOwnerLine("Kevin Okullo"), "Owned by Kevin Okullo.");
   assert.equal(terms.includes("Owned by"), false);
   assert.equal(privacy.includes("Owned by"), false);
-  assert.match(terms, /not legal advice/);
-  assert.match(privacy, /not legal advice/);
-  assert.equal(terms.includes(LEGAL_DRAFT_NOTE), true);
+  for (const html of [terms, privacy]) {
+    assert.equal(html.includes(LEGAL_DRAFT_NOTE), false);
+    assert.equal(html.includes("Rangach Ltd"), false);
+    assert.match(html, /Last updated 29 December 2026/);
+  }
+});
+
+test("privacy describes seller-tip emails as sent by default with separate unsubscribe options", async () => {
+  const privacy = renderToStaticMarkup(await PrivacyPage());
+  assert.equal(privacy.includes("emailed only if you opt in"), false);
+  assert.equal(privacy.includes("the seller has asked for them"), false);
+  assert.match(privacy, /we send you two separate kinds of seller-tip email by default, unless you unsubscribe/);
+  assert.match(privacy, /at most once a week/);
+  assert.match(privacy, /href="\/account\/insights"/);
+  assert.match(privacy, /Stop the weekly email/);
+  assert.match(privacy, /about once every four weeks/);
+  assert.match(privacy, /Each Unsubscribe link stops only the kind of email it came in/);
 });
 
 test("faq and terms use checkout prices and do not hardcode them", async () => {
@@ -195,8 +210,10 @@ test("phone and address render when set, and stay hidden when blank", async () =
   assert.equal(publicBusinessAddress("   "), "");
 
   const blank = renderToStaticMarkup(
-    createElement(EntityContact, { owner: "", address: "", phone: "", phoneTel: "" }),
+    createElement(EntityContact, { owner: "", address: "", physicalAddress: "", phone: "", phoneTel: "" }),
   );
+  assert.equal(blank.includes("Parklands Road"), false);
+  assert.equal(BUSINESS_PHYSICAL_ADDRESS, "Gallant 12th floor, Parklands Road, Westlands, Nairobi");
   assert.equal(blank.includes("TODO"), false);
   assert.equal(blank.includes("Owned by"), false);
   assert.equal(blank.includes("tel:"), false);
@@ -208,6 +225,7 @@ test("phone and address render when set, and stay hidden when blank", async () =
   assert.equal(filled.includes("Owned by"), false);
   assert.ok(filled.includes(BUSINESS_PHONE));
   assert.ok(filled.includes(BUSINESS_ADDRESS));
+  assert.ok(filled.includes(BUSINESS_PHYSICAL_ADDRESS));
   assert.ok(filled.includes(`href="tel:${BUSINESS_PHONE_TEL}"`));
   assert.equal(filled.includes("tel:+254 729"), false);
 
@@ -220,6 +238,7 @@ test("phone and address render when set, and stay hidden when blank", async () =
     assert.equal(html.includes("Owned by"), false);
     assert.ok(html.includes(BUSINESS_PHONE));
     assert.ok(html.includes(BUSINESS_ADDRESS));
+    assert.ok(html.includes(BUSINESS_PHYSICAL_ADDRESS));
     assert.ok(html.includes(`href="tel:${BUSINESS_PHONE_TEL}"`));
     assert.match(html, new RegExp(`mailto:${CONTACT_EMAIL}`));
   }
@@ -266,7 +285,7 @@ test("refund page is a draft and public policy pages do not name a processor or 
   assert.ok(rendered[2].includes(LICENSED_PAYMENT_PROVIDER));
 });
 
-test("Rangach Ltd is only hardcoded as LEGAL_ENTITY_NAME", () => {
+test("Rangach at Forty One Limited is only hardcoded as LEGAL_ENTITY_NAME", () => {
   const root = fileURLToPath(new URL("../../", import.meta.url));
   const paths = [join(root, "README.md"), ...walk(join(root, "src"))];
   const hits: string[] = [];
@@ -274,10 +293,10 @@ test("Rangach Ltd is only hardcoded as LEGAL_ENTITY_NAME", () => {
     if (path.endsWith(".test.ts") || path.endsWith(".test.tsx")) continue;
     if (path.endsWith(`${join("src", "lib", "public-info.ts")}`)) continue;
     const source = readFileSync(path, "utf8");
-    if (source.includes("Rangach Ltd")) hits.push(path.slice(root.length));
+    if (source.includes("Rangach at Forty One Limited")) hits.push(path.slice(root.length));
   }
   assert.deepEqual(hits, []);
-  assert.equal(LEGAL_ENTITY_NAME, "Rangach Ltd");
+  assert.equal(LEGAL_ENTITY_NAME, "Rangach at Forty One Limited");
 });
 
 function walk(dir: string): string[] {

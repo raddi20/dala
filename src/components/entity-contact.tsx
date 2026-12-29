@@ -1,5 +1,6 @@
 import { telHref } from "@/lib/utils";
 import {
+  BUSINESS_PHYSICAL_ADDRESS,
   CONTACT_EMAIL,
   legalEntityLabel,
   legalEntityOwnerLine,
@@ -11,6 +12,7 @@ import {
 type EntityContactProps = {
   owner?: string;
   address?: string;
+  physicalAddress?: string;
   phone?: string;
   phoneTel?: string;
 };
@@ -19,6 +21,7 @@ type EntityContactProps = {
 export function EntityContact(props: EntityContactProps) {
   const owner = props.owner ?? legalEntityOwnerLine();
   const address = props.address ?? publicBusinessAddress();
+  const physicalAddress = props.physicalAddress ?? BUSINESS_PHYSICAL_ADDRESS;
   const phone = props.phone ?? publicBusinessPhone();
   const rawTel = props.phoneTel ?? (props.phone === undefined ? publicBusinessPhoneTel() : "");
   const call = phone ? (rawTel ? `tel:${rawTel.replace(/^tel:/, "")}` : telHref(phone)) : "";
@@ -30,6 +33,12 @@ export function EntityContact(props: EntityContactProps) {
         <>
           <br />
           {owner}
+        </>
+      ) : null}
+      {physicalAddress ? (
+        <>
+          <br />
+          <span className="whitespace-pre-wrap">{physicalAddress}</span>
         </>
       ) : null}
       {address ? (

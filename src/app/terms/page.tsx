@@ -5,7 +5,6 @@ import { InfoPage, InfoSection } from "@/components/info-page";
 import { appName } from "@/lib/brand";
 import { FEATURED_DAYS, productLabel } from "@/lib/constants";
 import {
-  LEGAL_DRAFT_NOTE,
   LICENSED_PAYMENT_PROVIDER,
   featuredDurationCopy,
   legalEntityLabel,
@@ -32,7 +31,6 @@ export default function TermsPage() {
       path="/terms"
       kicker="Seller and user terms"
       title="Terms"
-      notice={LEGAL_DRAFT_NOTE}
       lede={`These terms cover how people use ${name}. ${legalEntityLabel()} operates the site.`}
     >
       <InfoSection title="What this site is">
