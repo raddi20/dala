@@ -206,8 +206,11 @@ export default function PrivacyPage() {
           shop visibility emails, using the Unsubscribe link in one of those emails. Either step also stops that other
           email. Broadcast emails do not have their own unsubscribe link, and stopping the AI weekly tips does not stop
           broadcasts. A broadcast whose list was saved before you unsubscribed may still be sent to you. These
-          unsubscribe steps are only available if you have received one of those other emails. You can also write to
-          {CONTACT_EMAIL} to ask us to stop sending you broadcasts.
+          unsubscribe steps are only available if you have received one of those other emails. You can also write to{" "}
+          <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-lake-dark hover:text-lake">
+            {CONTACT_EMAIL}
+          </a>{" "}
+          to ask us to stop sending you broadcasts.
         </p>
         <p>
           Search can read a sentence with ordinary rules and never call a model. When AI search is switched on, the
@@ -246,11 +249,14 @@ export default function PrivacyPage() {
         <p>
           We have not set an automatic deletion date for weekly AI seller tips or broadcast records. Unsubscribing
           stops future emails but does not delete these records. Deleting an account does not automatically delete
-          them, because they are not linked to the account in our database. Write to {CONTACT_EMAIL} if you want them
-          deleted.
+          them. Write to{" "}
+          <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-lake-dark hover:text-lake">
+            {CONTACT_EMAIL}
+          </a>{" "}
+          if you want them deleted.
         </p>
         <p>
-XX_PLACEHOLDER
+          Accounts, listings, photos, shop pages, payment records, and AI listing drafts stay while the account is in
           use. We have not set a shorter automatic deletion date for those. {verifiedProDurationCopy()} Email{" "}
           <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-lake-dark hover:text-lake">
             {CONTACT_EMAIL}

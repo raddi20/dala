@@ -152,6 +152,20 @@ test("privacy describes broadcasts, all email types, AI seller-tip data, and ema
   assert.match(privacy, /Deleting an account does not automatically delete them/);
 });
 
+test("privacy has no placeholder text and keeps the original retention sentence", async () => {
+  const privacy = renderToStaticMarkup(await PrivacyPage()).replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+  assert.doesNotMatch(privacy, /placeholder|XX_|TODO|TBC|lorem ipsum|undefined|\[object Object\]/i);
+  assert.ok(
+    privacy.includes(
+      "Accounts, listings, photos, shop pages, payment records, and AI listing drafts stay while the account is in use. We have not set a shorter automatic deletion date for those.",
+    ),
+  );
+  assert.ok(privacy.includes("You can also write to " + CONTACT_EMAIL + " to ask us to stop sending you broadcasts."));
+  assert.ok(
+    privacy.includes("Deleting an account does not automatically delete them. Write to " + CONTACT_EMAIL + " if you want them deleted."),
+  );
+});
+
 test("faq and terms use checkout prices and do not hardcode them", async () => {
   const faq = renderToStaticMarkup(await FaqPage());
   const terms = renderToStaticMarkup(await TermsPage());
