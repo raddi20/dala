@@ -225,8 +225,9 @@ export default function PrivacyPage() {
         <p>
           You can ask for access to the personal data we hold, for a correction, for deletion, for a restriction, or
           for a copy you can take elsewhere (portability). You can object to a use that is based on legitimate
-          interests, including the view and tap counts. You can withdraw consent for optional AI drafts and for seller
-          tip emails. Tip emails also include an unsubscribe link, and the choice sits on your account under Your week.
+          interests, including the view and tap counts. You can withdraw consent for optional AI drafts.
+          You can unsubscribe from seller-tip emails at any time using the link in each email.
+          You can also stop the AI weekly tips under Your week.
         </p>
         <p>
           You can edit your profile, shop, and listings while you are signed in. There is not yet a button that

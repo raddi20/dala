@@ -128,6 +128,9 @@ test("privacy describes seller-tip emails as sent by default with separate unsub
   assert.match(privacy, /Stop the weekly email/);
   assert.match(privacy, /about once every four weeks/);
   assert.match(privacy, /Each Unsubscribe link stops only the kind of email it came in/);
+  const privacyText = privacy.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+  assert.ok(privacyText.includes("You can withdraw consent for optional AI drafts. You can unsubscribe from seller-tip emails at any time using the link in each email. You can also stop the AI weekly tips under Your week."));
+  assert.equal(privacyText.includes("for seller tip emails"), false);
 });
 
 test("faq and terms use checkout prices and do not hardcode them", async () => {
