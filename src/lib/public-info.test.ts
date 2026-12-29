@@ -23,7 +23,6 @@ import {
   BUSINESS_PHONE,
   BUSINESS_PHONE_TEL,
   CONTACT_EMAIL,
-  LEGAL_DRAFT_NOTE,
   LEGAL_ENTITY_NAME,
   LEGAL_ENTITY_OWNER,
   LEGAL_ENTITY_REG_NO,
@@ -112,7 +111,7 @@ test("terms and privacy name Rangach at Forty One Limited and show the company n
   assert.equal(terms.includes("Owned by"), false);
   assert.equal(privacy.includes("Owned by"), false);
   for (const html of [terms, privacy]) {
-    assert.equal(html.includes(LEGAL_DRAFT_NOTE), false);
+    assert.equal(html.includes("This page is a draft for review."), false);
     assert.equal(html.includes("Rangach Ltd"), false);
     assert.match(html, /Last updated 29 December 2026/);
   }
@@ -131,6 +130,26 @@ test("privacy describes seller-tip emails as sent by default with separate unsub
   const privacyText = privacy.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
   assert.ok(privacyText.includes("You can withdraw consent for optional AI drafts. You can unsubscribe from seller-tip emails at any time using the link in each email. You can also stop the AI weekly tips under Your week."));
   assert.equal(privacyText.includes("for seller tip emails"), false);
+});
+
+test("privacy describes broadcasts, all email types, AI seller-tip data, and email record retention", async () => {
+  const privacy = renderToStaticMarkup(await PrivacyPage()).replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+  assert.match(privacy, /Announcements from Rangach/);
+  assert.match(privacy, /Broadcast emails do not have their own unsubscribe link/);
+  assert.match(privacy, /to ask us to stop sending you broadcasts/);
+  for (const phrase of [
+    "password-reset emails",
+    "the Monday note about shops you follow",
+    "a one-time email when your shop first goes live",
+    "weekly AI seller tips and shop visibility emails",
+    "broadcast emails from Rangach admins",
+    "test emails sent by admins",
+  ]) {
+    assert.ok(privacy.includes(phrase), phrase);
+  }
+  assert.match(privacy, /By default, unless you unsubscribe from these tips, we send the AI service numbers about your shop/);
+  assert.match(privacy, /We have not set an automatic deletion date for weekly AI seller tips or broadcast records/);
+  assert.match(privacy, /Deleting an account does not automatically delete them/);
 });
 
 test("faq and terms use checkout prices and do not hardcode them", async () => {
@@ -247,11 +266,11 @@ test("phone and address render when set, and stay hidden when blank", async () =
   }
 });
 
-test("refund page is a draft and public policy pages do not name a processor or env vars", async () => {
+test("refund page has no draft notice and public policy pages do not name a processor or env vars", async () => {
   const refund = renderToStaticMarkup(await RefundPage());
   assert.equal(refundMeta.title, "Refunds");
-  assert.match(refund, /not legal advice/);
-  assert.ok(refund.includes(LEGAL_DRAFT_NOTE));
+  assert.doesNotMatch(refund, /not legal advice/);
+  assert.equal(refund.includes("This page is a draft for review."), false);
   assert.match(refund, /except where the law requires a refund|the law requires a refund/);
   assert.match(refund, /Neither plan renews by itself/);
   assert.match(refund, new RegExp(CONTACT_EMAIL));

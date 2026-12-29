@@ -25,7 +25,7 @@ const PROCESSORS = [
   { name: "Mux", role: "Stores and plays shop videos, and deletes a video file when we tell it to." },
   {
     name: "Google Gemini",
-    role: "Provides AI search and the other AI features when those features are switched on. If a different model provider is configured, the same kinds of text and photos may go there instead.",
+    role: "Provides AI search and the other AI features when those features are switched on. For weekly AI seller tips, it receives the counts and checklist numbers for your shop by default, unless you unsubscribe from those tips. If a different model provider is configured, the same kinds of text, numbers, and photos may go there instead.",
   },
   {
     name: "Licensed payment provider",
@@ -33,7 +33,7 @@ const PROCESSORS = [
   },
   {
     name: "ZeptoMail",
-    role: "Sends password-reset emails when someone asks, and seller-tip emails when that feature is switched on. Seller-tip emails go to sellers with published shops by default, unless the seller unsubscribes.",
+    role: "Sends our emails. It receives the recipient’s name and email address and the content of the email. These are password-reset emails when someone asks; the Monday note about shops you follow; a one-time email when your shop first goes live; weekly AI seller tips and shop visibility emails when those features are switched on; announcements and other broadcast emails from Rangach admins, sent immediately or on a schedule; and test emails sent by admins. Seller-tip emails go to sellers with published shops by default, unless the seller unsubscribes.",
   },
   {
     name: "Paystack",
@@ -182,8 +182,7 @@ export default function PrivacyPage() {
           suspended, we send you two separate kinds of seller-tip email by default, unless you unsubscribe.
         </p>
         <p>
-          The AI weekly tips email, “Your week on Rangach”, is sent at most once a week. The AI service writes it from
-          your shop’s view and tap counts and a checklist of your listings. You get it only if your shop had a view or
+          The AI weekly tips email, “Your week on Rangach”, is sent at most once a week. You get it only if your shop had a view or
           a tap in the last 14 days and there is a tip to send. To stop it, open the Unsubscribe link in that email, or
           sign in and open{" "}
           <Link href="/account/insights" className="font-semibold text-lake-dark hover:text-lake">
@@ -198,9 +197,31 @@ export default function PrivacyPage() {
           works without signing in.
         </p>
         <p>
+          Announcements from Rangach. Rangach admins can send the same broadcast email, such as a holiday greeting or an
+          announcement, to many accounts at once, immediately or at a later time they choose. It goes by default to
+          active accounts, whether or not they have a shop. Suspended accounts, and internal, test, or invalid
+          addresses, are left out. When an admin creates the broadcast, we save the list of recipients, with each
+          person’s name and email address. You are left off the list for later broadcasts if you stopped the Monday
+          note about shops you follow, using the “Stop these notes” link in that note, or if you unsubscribed from
+          shop visibility emails, using the Unsubscribe link in one of those emails. Either step also stops that other
+          email. Broadcast emails do not have their own unsubscribe link, and stopping the AI weekly tips does not stop
+          broadcasts. A broadcast whose list was saved before you unsubscribed may still be sent to you. These
+          unsubscribe steps are only available if you have received one of those other emails. You can also write to
+          {CONTACT_EMAIL} to ask us to stop sending you broadcasts.
+        </p>
+        <p>
           Search can read a sentence with ordinary rules and never call a model. When AI search is switched on, the
           sentence may be sent to the model. We store a hash of the sentence and the filters we understood, not a
           profile of you, for {searchCacheDays} days.
+        </p>
+        <p>
+          Weekly AI seller tips. By default, unless you unsubscribe from these tips, we send the AI service numbers
+          about your shop to write the weekly email. These are your listing views, shop views, WhatsApp taps, and call
+          taps for the last 7 days and for the 7 days before that, plus the number of visible listings you have, how
+          many of those have no photo, no price, a short description (under 40 characters), or no occasion tag, and
+          whether your shop has no offerings. We do not send your name, email address, photos, or listing text for
+          these tips. If you unsubscribe, we stop sending these numbers for future weekly tips. The shop visibility
+          emails do not use the AI service.
         </p>
       </InfoSection>
 
@@ -211,7 +232,25 @@ export default function PrivacyPage() {
           are deleted 60 days after it was posted. A search-result cache lasts {searchCacheDays} days.
         </p>
         <p>
-          Accounts, listings, photos, shop pages, payment records, and AI listing drafts stay while the account is in
+          Weekly AI seller tips. For each week we write tips for you, we store your account and shop identifiers, the
+          week, the numbers we sent to the AI service, the tips, and when the record was created and emailed. This copy
+          of the numbers is kept even after the original view and tap counts are deleted. We use these records to show
+          your latest tips on Your week and to avoid sending the same week’s tips twice.
+        </p>
+        <p>
+          Broadcasts. For each broadcast we store the subject, the message, the admin who created it, and scheduling and
+          sending times. For each recipient we store their account identifier, name, and email address, whether the
+          email was sent or failed, the number of attempts, any sending error, and the times. We use these records to
+          finish a broadcast and to avoid sending the same broadcast twice.
+        </p>
+        <p>
+          We have not set an automatic deletion date for weekly AI seller tips or broadcast records. Unsubscribing
+          stops future emails but does not delete these records. Deleting an account does not automatically delete
+          them, because they are not linked to the account in our database. Write to {CONTACT_EMAIL} if you want them
+          deleted.
+        </p>
+        <p>
+XX_PLACEHOLDER
           use. We have not set a shorter automatic deletion date for those. {verifiedProDurationCopy()} Email{" "}
           <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-lake-dark hover:text-lake">
             {CONTACT_EMAIL}

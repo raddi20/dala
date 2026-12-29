@@ -77,10 +77,6 @@ export function publicBusinessAddress(value = BUSINESS_ADDRESS) {
 /** Phrase used on public pages instead of a payment-company name. */
 export const LICENSED_PAYMENT_PROVIDER = "our licensed payment provider";
 
-/** Shown on Refunds. Not legal advice. */
-export const LEGAL_DRAFT_NOTE =
-  "This page is a draft for review. It is not legal advice, and it is not a substitute for a lawyer.";
-
 /**
  * How many days a Verified Pro payment lasts.
  * Same constant checkout uses (PRO_DAYS). Renewing before the end date adds
