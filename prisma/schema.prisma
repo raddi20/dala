@@ -859,7 +859,7 @@ model BroadcastCampaign {
 }
 
 // One row per recipient of a campaign, snapshotted when the campaign is created.
-// PENDING -> SENDING (claimed by one batch request) -> SENT or FAILED.
+// PENDING -> SENDING (claimed by one batch request) -> SENT, FAILED, or SKIPPED before sending.
 // A row left SENDING by a request that died is never resent automatically.
 model BroadcastRecipient {
   id         String    @id @default(cuid())
@@ -879,4 +879,17 @@ model BroadcastRecipient {
   @@unique([campaignId, userId])
   @@unique([campaignId, email])
   @@index([campaignId, status])
+  @@index([userId])
+}
+
+// Dedicated opt-out from admin broadcasts and announcements. Independent of the Monday note and seller tips.
+// key is "user:<userId>", or "email:<sha256>" for a test email sent to an address without an account.
+model BroadcastOptOut {
+  key       String   @id
+  userId    String   @default("")
+  emailHash String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([emailHash])
 }

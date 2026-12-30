@@ -7,6 +7,8 @@ export type TipEmail = {
   text: string;
   /** Optional HTML version. Sent as htmlbody beside textbody when set. */
   html?: string;
+  /** Extra MIME headers, such as List-Unsubscribe. */
+  headers?: Record<string, string>;
 };
 
 export function parseEmailFrom(value: string): { address: string; name: string } | null {
@@ -117,6 +119,7 @@ async function postZepto(message: TipEmail, env: NodeJS.ProcessEnv, fetchImpl: t
         subject: message.subject,
         textbody: message.text,
         ...(message.html ? { htmlbody: message.html } : {}),
+        ...(message.headers ? { mime_headers: message.headers } : {}),
       }),
     });
     const body = await failureBody(response, secretValues(env, token));

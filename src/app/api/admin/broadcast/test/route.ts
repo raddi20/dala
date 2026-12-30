@@ -3,6 +3,7 @@ import { isValidBroadcastEmail, normalizeBroadcastEmail } from "@/lib/broadcast/
 import { broadcastContentError, greetingName, renderBroadcast } from "@/lib/broadcast/template";
 import { normalizeTemplateKey } from "@/lib/broadcast/rich-templates";
 import { deliverMail } from "@/lib/email/zeptomail";
+import { broadcastTestTarget, broadcastUnsubscribeSecret, withBroadcastUnsubscribe } from "@/lib/broadcast/unsubscribe";
 
 export const dynamic = "force-dynamic";
 
@@ -28,14 +29,17 @@ export async function POST(request: Request) {
   if (contentError) return jsonNoStore({ error: contentError }, 400);
   const to = normalizeBroadcastEmail(typeof body.to === "string" && body.to.trim() ? body.to : gate.admin.email);
   if (!isValidBroadcastEmail(to)) return jsonNoStore({ error: "Enter a valid test email address." }, 400);
+  if (!broadcastUnsubscribeSecret()) {
+    return jsonNoStore({ error: "Cannot send a test without a signed unsubscribe link. CRON_SECRET or AUTH_SECRET is missing." }, 503);
+  }
   const rendered = renderBroadcast({ subject, bodyText, name: gate.admin.name, templateKey });
-  const delivery = await deliverMail({
+  const delivery = await deliverMail(withBroadcastUnsubscribe({
     to,
     name: greetingName(gate.admin.name),
     subject: rendered.subject,
     text: rendered.text,
     html: rendered.html,
-  });
+  }, await broadcastTestTarget(to)));
   return jsonNoStore({
     result: delivery.result,
     to,

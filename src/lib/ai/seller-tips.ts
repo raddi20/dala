@@ -16,6 +16,7 @@ import {
   WEEKLY_TIPS_SCHEDULE,
 } from "@/lib/seller-mail/weekly-batch";
 import { prisma } from "@/lib/prisma";
+import { lockAccount } from "@/lib/account-lock";
 
 export type WeekCounts = {
   listingViews: number;
@@ -317,7 +318,12 @@ export async function runWeeklySellerTips(
   const save =
     deps.save ??
     (async (row: TipRow) => {
-      await prisma.sellerTip.create({ data: row });
+      await prisma.$transaction(async (tx) => {
+        await lockAccount(tx, row.userId);
+        const user = await tx.user.findUnique({ where: { id: row.userId }, select: { id: true } });
+        if (!user) throw new Error("Account no longer exists.");
+        await tx.sellerTip.create({ data: row });
+      });
     });
   const markEmailed =
     deps.markEmailed ??
@@ -377,9 +383,14 @@ export async function runWeeklySellerTips(
  * SellerAiPrefs row yet. tipsEmailOptIn is written as the opposite so the old column stays consistent.
  */
 export async function setTipsEmailOptOut(userId: string, optedOut: boolean): Promise<void> {
-  await prisma.sellerAiPrefs.upsert({
-    where: { userId },
-    create: { userId, tipsEmailOptOut: optedOut, tipsEmailOptIn: !optedOut },
-    update: { tipsEmailOptOut: optedOut, tipsEmailOptIn: !optedOut },
+  await prisma.$transaction(async (tx) => {
+    await lockAccount(tx, userId);
+    const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true } });
+    if (!user) return;
+    await tx.sellerAiPrefs.upsert({
+      where: { userId },
+      create: { userId, tipsEmailOptOut: optedOut, tipsEmailOptIn: !optedOut },
+      update: { tipsEmailOptOut: optedOut, tipsEmailOptIn: !optedOut },
+    });
   });
 }

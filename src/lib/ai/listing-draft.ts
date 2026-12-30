@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { lockAccount } from "@/lib/account-lock";
 import { runAi } from "@/lib/ai/run";
 import { listingWriterPrompt, type ListingSuggestion, type ListingWriterInput } from "@/lib/ai/prompts/listing-writer";
 import type { AiActor, RunResult } from "@/lib/ai/types";
@@ -76,10 +77,16 @@ export function prismaListingDraftStore(): ListingDraftStore {
     user: null,
     consentAt: null,
     async saveConsent(userId, at, language = "en") {
-      await prisma.sellerAiPrefs.upsert({
-        where: { userId },
-        create: { userId, aiConsentAt: at, language },
-        update: { aiConsentAt: at, language },
+      await prisma.$transaction(async (tx) => {
+        await lockAccount(tx, userId);
+        if (!(await tx.user.findUnique({ where: { id: userId }, select: { id: true } }))) {
+          throw new Error("Account no longer exists.");
+        }
+        await tx.sellerAiPrefs.upsert({
+          where: { userId },
+          create: { userId, aiConsentAt: at, language },
+          update: { aiConsentAt: at, language },
+        });
       });
     },
     async saveDraft(row) {

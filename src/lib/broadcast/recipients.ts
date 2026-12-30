@@ -17,12 +17,14 @@ export type BroadcastCandidate = {
   followDigestOptOut: boolean;
   /** Storefront.visibilityEmailOptOut, or null/undefined when the account has no shop. */
   visibilityEmailOptOut?: boolean | null;
+  broadcastOptOut?: boolean;
 };
 
 export type BroadcastRecipientChoice = { userId: string; email: string; name: string };
 
 export type ExclusionReason =
   | "suspended"
+  | "broadcast opt-out"
   | "follow digest opt-out"
   | "visibility email opt-out"
   | "empty email"
@@ -90,6 +92,7 @@ function isInternalDomain(domain: string): boolean {
 /** Why this account is left out, or null when it may receive the broadcast. Duplicate check is separate. */
 export function broadcastExclusionReason(row: BroadcastCandidate): ExclusionReason | null {
   if (row.suspended) return "suspended";
+  if (row.broadcastOptOut) return "broadcast opt-out";
   if (row.followDigestOptOut) return "follow digest opt-out";
   if (row.visibilityEmailOptOut === true) return "visibility email opt-out";
   const email = normalizeBroadcastEmail(row.email);

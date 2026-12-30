@@ -19,6 +19,7 @@ type Summary = {
   total: number;
   sent: number;
   failed: number;
+  skipped?: number;
   pending: number;
   inFlight: number;
   unconfirmed: number;
@@ -35,6 +36,7 @@ type Detail = Summary & {
   bodyText: string;
   failures: { email: string; name: string; error: string }[];
   unconfirmedRows: { email: string; name: string; claimedAt: string | null }[];
+  skippedRows?: { email: string; name: string; error: string }[];
 };
 
 export type BroadcastOverview = {
@@ -48,6 +50,7 @@ export type BroadcastOverview = {
 
 const REASON_LABELS: Record<string, string> = {
   suspended: "suspended",
+  "broadcast opt-out": "unsubscribed from broadcasts",
   "follow digest opt-out": "opted out of the follow digest",
   "visibility email opt-out": "opted out of visibility emails",
   "empty email": "no email",
@@ -178,13 +181,17 @@ export function AdminBroadcast({ adminEmail, initialOverview }: { adminEmail: st
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({}),
         });
-        const data = await readJson<{ campaign: Detail; processed: number }>(response);
+        const data = await readJson<{ campaign: Detail; processed: number; blocked?: string }>(response);
         if (!response.ok) {
           setNotice(`${data.error || `Batch failed (${response.status}).`} Nothing already sent will be sent again. Press Resume to continue.`);
           await loadCampaign(id);
           break;
         }
         setActive(data.campaign);
+        if (data.blocked) {
+          setNotice(data.blocked);
+          break;
+        }
         if (data.campaign.pending === 0) {
           if (data.campaign.inFlight > 0) {
             setNotice("Another batch is still finishing. Refresh progress in a moment.");
@@ -286,7 +293,7 @@ export function AdminBroadcast({ adminEmail, initialOverview }: { adminEmail: st
   }
 
   const eligible = overview?.eligible ?? 0;
-  const done = active ? active.sent + active.failed : 0;
+  const done = active ? active.sent + active.failed + (active.skipped ?? 0) : 0;
   const percent = active && active.total > 0 ? Math.round((done / active.total) * 100) : 0;
   const unfinished = overview?.campaigns.find(
     (c) =>
@@ -572,9 +579,10 @@ export function AdminBroadcast({ adminEmail, initialOverview }: { adminEmail: st
             >
               <div className="h-full bg-lake transition-[width]" style={{ width: `${percent}%` }} />
             </div>
-            <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-5">
+            <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-6">
               <div><dt className="text-ink/60">Total</dt><dd className="font-semibold">{active.total}</dd></div>
               <div><dt className="text-ink/60">Sent</dt><dd className="font-semibold text-lake-dark">{active.sent}</dd></div>
+              <div><dt className="text-ink/60">Skipped</dt><dd className="font-semibold">{active.skipped ?? 0}</dd></div>
               <div><dt className="text-ink/60">Failed</dt><dd className="font-semibold text-danger">{active.failed}</dd></div>
               <div><dt className="text-ink/60">Remaining</dt><dd className="font-semibold">{active.pending + active.inFlight}</dd></div>
               <div><dt className="text-ink/60">Unconfirmed</dt><dd className="font-semibold">{active.unconfirmed}</dd></div>
@@ -621,6 +629,19 @@ export function AdminBroadcast({ adminEmail, initialOverview }: { adminEmail: st
                 </div>
               </div>
             ) : null}
+            {(active.skippedRows?.length ?? 0) > 0 ? (
+              <details className="text-sm">
+                <summary className="cursor-pointer font-semibold">Skipped recipients ({active.skipped ?? 0})</summary>
+                <p className="mt-2">These recipients were not sent this broadcast and will not be retried.</p>
+                <ul className="mt-2 grid gap-1">
+                  {active.skippedRows!.map((row, index) => (
+                    <li key={row.email + index} className="break-all">
+                      {row.email.startsWith("deleted:") ? "Deleted account" : row.email} — {row.error}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
             {active.failures.length > 0 ? (
               <details className="text-sm">
                 <summary className="cursor-pointer font-semibold">Failed recipients ({active.failed})</summary>
@@ -658,7 +679,7 @@ export function AdminBroadcast({ adminEmail, initialOverview }: { adminEmail: st
                   </p>
                   <p className="text-ink/70">Scheduled for {scheduledWhen(c.scheduledFor)}</p>
                   <p className="text-ink/70">
-                    {statusLabel(c)} · {c.total} recipients · {c.sent} sent, {c.failed} failed, {c.pending} waiting
+                    {statusLabel(c)} · {c.total} recipients · {c.sent} sent, {c.failed} failed, {c.skipped ?? 0} skipped, {c.pending} waiting
                     {c.status === "CANCELED" && c.canceledAt ? ` · canceled ${when(c.canceledAt)}` : ""}
                   </p>
                 </div>
@@ -701,7 +722,7 @@ export function AdminBroadcast({ adminEmail, initialOverview }: { adminEmail: st
                 <div>
                   <p className="font-semibold">{c.subject}</p>
                   <p className="text-ink/70">
-                    {when(c.createdAt)} · {statusLabel(c)} · {c.sent} sent, {c.failed} failed, {c.pending} waiting of {c.total}
+                    {when(c.createdAt)} · {statusLabel(c)} · {c.sent} sent, {c.failed} failed, {c.skipped ?? 0} skipped, {c.pending} waiting of {c.total}
                   </p>
                 </div>
                 <button

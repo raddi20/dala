@@ -198,9 +198,9 @@ test("personalization reaches the mail sender", async () => {
   });
   assert.equal(messages.length, 30);
   const blank = messages.find((m) => m.to === "user00@gmail.com");
-  assert.equal(blank?.text, withTeamSignatureText("Hi there,\n\nMerry Christmas!"));
+  assert.equal(blank?.text, withTeamSignatureText("Hi there,\n\nMerry Christmas!") + "\n\nUnsubscribe from Rangach broadcasts and announcements: " + blank?.headers?.["List-Unsubscribe"].slice(1, -1));
   const named = messages.find((m) => m.to === "user01@gmail.com");
-  assert.equal(named?.text, withTeamSignatureText("Hi User 1,\n\nMerry Christmas!"));
+  assert.equal(named?.text, withTeamSignatureText("Hi User 1,\n\nMerry Christmas!") + "\n\nUnsubscribe from Rangach broadcasts and announcements: " + named?.headers?.["List-Unsubscribe"].slice(1, -1));
   assert.ok(named?.html?.includes("<!-- Rangach email signature"));
   assert.match(named?.html ?? "", /Hi User 1,/);
 });
