@@ -2,6 +2,13 @@ import { deliverMail, type MailDelivery, type TipEmail } from "@/lib/email/zepto
 import { prisma } from "@/lib/prisma";
 import { selectBroadcastRecipients, type BroadcastSelection } from "@/lib/broadcast/recipients";
 import { greetingName, renderBroadcast } from "@/lib/broadcast/template";
+import {
+  broadcastOptedOut,
+  broadcastUnsubscribeSecret,
+  loadBroadcastOptOuts,
+  normalizeBroadcastAddress,
+  withBroadcastUnsubscribe,
+} from "@/lib/broadcast/unsubscribe";
 
 /** Recipients claimed per batch request. Small enough to finish well inside the Vercel function limit. */
 export const BROADCAST_BATCH_SIZE = 25;
@@ -18,6 +25,8 @@ export type CampaignSummary = {
   total: number;
   sent: number;
   failed: number;
+  /** Rechecked before sending and not sent. Never retried. */
+  skipped: number;
   pending: number;
   /** Claimed by a batch request that is still running. */
   inFlight: number;
@@ -38,6 +47,7 @@ export type CampaignDetail = CampaignSummary & {
   bodyText: string;
   failures: { email: string; name: string; error: string }[];
   unconfirmedRows: { email: string; name: string; claimedAt: string | null }[];
+  skippedRows: { email: string; name: string; error: string }[];
 };
 
 /** Loads every account with the fields the broadcast filter needs. */
@@ -53,6 +63,7 @@ export async function loadBroadcastSelection(): Promise<BroadcastSelection> {
       storefront: { select: { visibilityEmailOptOut: true } },
     },
   });
+  const optedOut = await loadBroadcastOptOuts();
   return selectBroadcastRecipients(
     users.map((user) => ({
       id: user.id,
@@ -60,6 +71,7 @@ export async function loadBroadcastSelection(): Promise<BroadcastSelection> {
       name: user.name,
       suspended: user.suspended,
       followDigestOptOut: user.followDigestOptOut,
+      broadcastOptOut: optedOut(user.id, user.email),
       visibilityEmailOptOut: user.storefront?.visibilityEmailOptOut ?? null,
     })),
   );
@@ -76,7 +88,7 @@ async function refreshCounts(campaignId: string, now = new Date()): Promise<void
   const sending = count("SENDING");
   const sent = count("SENT");
   const failed = count("FAILED");
-  const total = pending + sending + sent + failed;
+  const total = pending + sending + sent + failed + count("SKIPPED");
   const done = pending === 0 && sending === 0;
   const campaign = await prisma.broadcastCampaign.findUnique({ where: { id: campaignId }, select: { startedAt: true, status: true } });
   if (!campaign) return;
@@ -106,12 +118,14 @@ export async function summarizeCampaign(campaignId: string, now = new Date()): P
   const staleBefore = now.getTime() - BROADCAST_STALE_CLAIM_MS;
   let sent = 0;
   let failed = 0;
+  let skipped = 0;
   let pending = 0;
   let inFlight = 0;
   let unconfirmed = 0;
   for (const row of rows) {
     if (row.status === "SENT") sent++;
     else if (row.status === "FAILED") failed++;
+    else if (row.status === "SKIPPED") skipped++;
     else if (row.status === "PENDING") pending++;
     else if (row.status === "SENDING") {
       if (row.claimedAt && row.claimedAt.getTime() < staleBefore) unconfirmed++;
@@ -125,6 +139,7 @@ export async function summarizeCampaign(campaignId: string, now = new Date()): P
     total: rows.length,
     sent,
     failed,
+    skipped,
     pending,
     inFlight,
     unconfirmed,
@@ -155,8 +170,15 @@ export async function campaignDetail(campaignId: string): Promise<CampaignDetail
     take: 200,
     select: { email: true, name: true, claimedAt: true },
   });
+  const skippedRows = await prisma.broadcastRecipient.findMany({
+    where: { campaignId, status: "SKIPPED" },
+    orderBy: { email: "asc" },
+    take: 200,
+    select: { email: true, name: true, error: true },
+  });
   return {
     ...summary,
+    skippedRows,
     bodyText: campaign?.bodyText ?? "",
     failures,
     unconfirmedRows: unconfirmedRows.map((row) => ({ ...row, claimedAt: row.claimedAt?.toISOString() ?? null })),
@@ -243,6 +265,20 @@ export async function createBroadcastCampaign(input: {
       },
       select: { id: true },
     });
+    // Close the race with an account deleted between selecting recipients and saving this list.
+    const liveUsers = new Set(
+      (
+        await prisma.user.findMany({
+          where: { id: { in: selection.recipients.map((row) => row.userId) } },
+          select: { id: true },
+        })
+      ).map((user) => user.id),
+    );
+    const gone = selection.recipients.filter((row) => !liveUsers.has(row.userId)).map((row) => row.userId);
+    if (gone.length > 0) {
+      await prisma.broadcastRecipient.deleteMany({ where: { campaignId: created.id, userId: { in: gone } } });
+      await refreshCounts(created.id);
+    }
     const campaign = await summarizeCampaign(created.id);
     return { ok: true, campaign: campaign!, reused: false };
   } catch (error) {
@@ -260,6 +296,7 @@ export type BatchResult = {
   processed: number;
   sentNow: number;
   failedNow: number;
+  skippedNow?: number;
   campaign: CampaignDetail;
   /** Set when nothing was sent because the campaign is canceled or scheduled for later. */
   blocked?: string;
@@ -292,6 +329,17 @@ export async function sendBroadcastBatch(
     return { processed: 0, sentNow: 0, failedNow: 0, campaign: detail!, blocked };
   }
 
+  if (!broadcastUnsubscribeSecret()) {
+    const detail = await campaignDetail(campaignId);
+    return {
+      processed: 0,
+      sentNow: 0,
+      failedNow: 0,
+      campaign: detail!,
+      blocked: "Broadcasts cannot be sent without signed unsubscribe links. CRON_SECRET or AUTH_SECRET is missing.",
+    };
+  }
+
   if (!campaign.startedAt) {
     await prisma.broadcastCampaign.updateMany({
       where: { id: campaignId, startedAt: null, status: { not: "CANCELED" } },
@@ -303,12 +351,13 @@ export async function sendBroadcastBatch(
     where: { campaignId, status: "PENDING" },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     take: batchSize,
-    select: { id: true, email: true, name: true },
+    select: { id: true, userId: true, email: true, name: true },
   });
 
   let processed = 0;
   let sentNow = 0;
   let failedNow = 0;
+  let skippedNow = 0;
   for (const row of candidates) {
     if (options.shouldStop?.()) break;
     const live = await prisma.broadcastCampaign.findUnique({ where: { id: campaignId }, select: { status: true } });
@@ -319,6 +368,33 @@ export async function sendBroadcastBatch(
     });
     if (claimed.count !== 1) continue;
     processed++;
+    // Recheck every recipient immediately before sending, for both the cron and manual batches.
+    let skipReason: string | null;
+    try {
+      skipReason = await sendTimeSkipReason(row.userId, row.email);
+    } catch (error) {
+      // Nothing was sent. Return the row to the queue and stop rather than sending unchecked.
+      await prisma.broadcastRecipient.updateMany({
+        where: { id: row.id, status: "SENDING" },
+        data: { status: "PENDING", claimedAt: null, attempts: { decrement: 1 } },
+      });
+      throw error;
+    }
+    if (skipReason) {
+      await prisma.broadcastRecipient.updateMany({
+        where: { id: row.id, status: "SENDING" },
+        data: {
+          status: "SKIPPED",
+          error: skipReason,
+          attempts: { decrement: 1 },
+          ...(skipReason === SKIP_DELETED
+            ? { email: "deleted:" + row.id, name: "" }
+            : {}),
+        },
+      });
+      skippedNow++;
+      continue;
+    }
     const rendered = renderBroadcast({
       subject: campaign.subject,
       bodyText: campaign.bodyText,
@@ -327,13 +403,13 @@ export async function sendBroadcastBatch(
     });
     let outcome: MailDelivery;
     try {
-      outcome = await deliver({
+      outcome = await deliver(withBroadcastUnsubscribe({
         to: row.email,
         name: greetingName(row.name),
         subject: rendered.subject,
         text: rendered.text,
         html: rendered.html,
-      });
+      }, { userId: row.userId }));
     } catch (error) {
       outcome = {
         result: "failed",
@@ -363,7 +439,33 @@ export async function sendBroadcastBatch(
   }
   await refreshCounts(campaignId, clock());
   const detail = await campaignDetail(campaignId);
-  return { processed, sentNow, failedNow, campaign: detail! };
+  return { processed, sentNow, failedNow, skippedNow, campaign: detail! };
+}
+
+const SKIP_DELETED = "Skipped: account deleted.";
+
+async function sendTimeSkipReason(userId: string, recipientEmail: string): Promise<string | null> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      id: true,
+      email: true,
+      suspended: true,
+      followDigestOptOut: true,
+      storefront: { select: { visibilityEmailOptOut: true } },
+    },
+  });
+  if (!user) return SKIP_DELETED;
+  if (user.suspended) return "Skipped: account suspended.";
+  if (await broadcastOptedOut(user.id, user.email, recipientEmail)) {
+    return "Skipped: unsubscribed from broadcasts and announcements.";
+  }
+  if (user.followDigestOptOut) return "Skipped: unsubscribed from the Monday note.";
+  if (user.storefront?.visibilityEmailOptOut) return "Skipped: unsubscribed from shop visibility emails.";
+  if (normalizeBroadcastAddress(user.email) !== normalizeBroadcastAddress(recipientEmail)) {
+    return "Skipped: account email address changed.";
+  }
+  return null;
 }
 
 /** Why a campaign must not send right now, or null when sending is allowed. */

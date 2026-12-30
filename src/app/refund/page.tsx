@@ -7,7 +7,6 @@ import { CHARGE, FEATURED_DAYS, PRO_DAYS, productLabel } from "@/lib/constants";
 import { kesPerUsd } from "@/lib/pricing-display";
 import {
   CONTACT_EMAIL,
-  LEGAL_DRAFT_NOTE,
   LICENSED_PAYMENT_PROVIDER,
   featuredDurationCopy,
   legalEntityLabel,
@@ -55,7 +54,6 @@ export default async function RefundPage() {
       path="/refund"
       kicker="Refunds and cancellation"
       title="Refunds"
-      notice={LEGAL_DRAFT_NOTE}
       lede={`${legalEntityLabel()} sells only Featured and Verified Pro on ${name}. Those are paid places on this directory. They are not a payment for goods, housing, or a service between a buyer and a seller.`}
     >
       <InfoSection title="What this covers">

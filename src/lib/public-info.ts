@@ -7,8 +7,8 @@ import { chargeFor, FEATURED_DAYS, PRO_DAYS, type PaidProduct } from "@/lib/cons
 
 /** Visible on each page. Change this when the copy changes. */
 export const PUBLIC_PAGES_UPDATED = {
-  label: "14 October 2026",
-  iso: "2026-10-14",
+  label: "29 December 2026",
+  iso: "2026-12-29",
 } as const;
 
 /**
@@ -17,13 +17,13 @@ export const PUBLIC_PAGES_UPDATED = {
  * Change it to the registered BRS name (for example "Rangach" while that business
  * name is owned by the proprietor, or a limited-company name after incorporation).
  */
-export const LEGAL_ENTITY_NAME = "Rangach Ltd";
+export const LEGAL_ENTITY_NAME = "Rangach at Forty One Limited";
 
 /**
- * Company or business-name registration number. Leave this empty until it exists.
+ * Company or business-name registration number.
  * Pages show "(company no. X)" only once LEGAL_ENTITY_REG_NO is filled in.
  */
-export const LEGAL_ENTITY_REG_NO = "";
+export const LEGAL_ENTITY_REG_NO = "PVT-QQ1ZQMWL";
 
 /**
  * TODO(Kevin): proprietor name, for example Kevin Okullo.
@@ -53,6 +53,9 @@ export const BUSINESS_PHONE = "+254 729 217 350";
 /** Digits for tel: links. Kept separate from the spaced display number. */
 export const BUSINESS_PHONE_TEL = "+254729217350";
 
+/** Physical address. An empty value is not shown on the site. */
+export const BUSINESS_PHYSICAL_ADDRESS = "Gallant 12th floor, Parklands Road, Westlands, Nairobi";
+
 /** Postal address. An empty value is not shown on the site. */
 export const BUSINESS_ADDRESS = "P.O. Box 46799 - 00100 Nairobi, Kenya";
 
@@ -73,10 +76,6 @@ export function publicBusinessAddress(value = BUSINESS_ADDRESS) {
 
 /** Phrase used on public pages instead of a payment-company name. */
 export const LICENSED_PAYMENT_PROVIDER = "our licensed payment provider";
-
-/** Shown on Terms, Privacy, and Refunds. Not legal advice. */
-export const LEGAL_DRAFT_NOTE =
-  "This page is a draft for review. It is not legal advice, and it is not a substitute for a lawyer.";
 
 /**
  * How many days a Verified Pro payment lasts.

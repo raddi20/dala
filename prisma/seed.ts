@@ -789,6 +789,11 @@ async function main() {
   await prisma.payment.deleteMany();
   await prisma.listing.deleteMany();
   await prisma.user.deleteMany();
+  // The seed only runs when no accounts exist, so any remaining email records have no owner.
+  await prisma.sellerTip.deleteMany();
+  await prisma.sellerAiPrefs.deleteMany();
+  await prisma.broadcastRecipient.deleteMany();
+  await prisma.broadcastOptOut.deleteMany();
 
   const passwordHash = await bcrypt.hash(password, 10);
   const createdUsers = new Map<string, { id: string; name: string; phone: string; whatsapp: string }>();
