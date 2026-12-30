@@ -139,25 +139,23 @@ export default function PrivacyPage() {
         </p>
       </InfoSection>
 
-      <InfoSection title="Why we use it, and the lawful basis">
+      <InfoSection title="Why we use it">
         <p>
-          Running your account, your shop, your listings, and a Featured or Verified Pro upgrade you asked for. The
-          basis is the service you signed up for. A send-home waitlist entry is kept because you asked us to email you,
+          Running your account, your shop, your listings, and a Featured or Verified Pro upgrade you asked for. The basis is our contract with you. A send-home waitlist entry is kept because you asked us to email you,
           and you ticked that you agree. A Rangach Business sign-up is the same kind of request: you asked us to
           contact you about a plan.
         </p>
         <p>
           A protected order, when that feature is switched on and you place one. We keep the order so the shop can
           deliver it, and so an admin can ask Paystack to refund the buyer if it is not delivered within 72 hours.
-          Paystack pays the shop directly. Rangach does not hold the money. The basis is the order you asked for.
+          Paystack pays the shop directly. Rangach does not hold the money. The basis is our contract with you, to carry out the order you asked for.
         </p>
         <p>
           Following a shop stores that you follow it, so the shop can show on your account and so a Monday note can
           tell you when that shop posts something new. Unfollowing deletes that row. Deleting the account deletes the
           follows with it. The Monday note is only sent when there is something new, and the link in it stops the
           notes without unfollowing. A shop update is the short note and optional photo the shop posted. It is removed
-          after 60 days. The basis is the follow you chose, and our legitimate interest in sending people to the shop
-          rather than running a social feed.
+          after 60 days. The basis for storing a follow is our contract with you, when you choose to follow a shop. The basis for sending the Monday note is our legitimate interest in keeping you informed about the shops you follow.
         </p>
         <p>
           Keeping the site safe: scam checks on listing text, reports, blocks, and admin review of shop videos and shop
@@ -232,6 +230,66 @@ export default function PrivacyPage() {
           whether your shop has no offerings. We do not send your name, email address, photos, or listing text for
           these tips. If you unsubscribe, we stop sending these numbers for future weekly tips. The shop visibility
           emails do not use the AI service.
+        </p>
+      </InfoSection>
+
+      <InfoSection title="Our lawful basis">
+        <p>
+          Under section 30 of the Kenya Data Protection Act 2019, we use your personal data only where we have one of
+          the following grounds.
+        </p>
+        <p>
+          Contract (performing our agreement with you). We use your data to create and run your account, sign you in,
+          reset your password, and keep you signed in with the session cookie. This includes publishing your shop,
+          listings, photos, and shop updates, and showing your reviews and the shops you follow or listings you save. It
+          also covers payments for Featured and Verified Pro and protected orders, including refunds, and the service
+          emails needed to run these things, such as password-reset emails and the email when your shop first goes live.
+          We use search, including AI search, and the optional sentence helper when you choose to use them, to provide
+          the feature you asked for. When you sign up to ask about a Rangach Business plan, we contact you about that
+          plan because you asked us to, before any agreement between us.
+        </p>
+        <p>
+          Consent. We rely on your yes before the optional AI listing writer sends your sentence and any photo to the AI
+          service, before a shop video is uploaded (when you tick the rights and consent box), and when you join the
+          send-home waitlist. We also ask for your consent before processing any sensitive personal data, where consent
+          is required. You can withdraw your consent at any time by writing to{" "}
+          <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-lake-dark hover:text-lake">
+            {CONTACT_EMAIL}
+          </a>
+          . We will stop the future use
+          of your data for that purpose. Withdrawing your consent does not affect use before you withdrew it, and you
+          can still use the rest of {name}.
+        </p>
+        <p>
+          Legitimate interests. Our interest is in helping sellers get found and keeping users informed about the
+          service. On this basis we send the AI weekly tips, including sending the shop numbers described above to the
+          AI service; shop visibility emails; the Monday note about shops you follow; and broadcasts and announcements
+          from Rangach admins. You can unsubscribe at any time: for AI weekly tips, use the Unsubscribe link in that
+          email or press “Stop the weekly email” under Account → Your week; for shop visibility emails, use the
+          Unsubscribe link in that email; for the Monday note, use the “Stop these notes” link in that note; and for
+          broadcasts, use the Unsubscribe link in any broadcast. We keep your choice so that we stop sending the emails
+          you unsubscribed from.
+        </p>
+        <p>
+          Legitimate interests also cover other ways we run Rangach. We handle fraud and safety by checking listing text
+          for scams, receiving and reviewing reports, storing blocks, and reviewing shop videos and shop updates,
+          including with AI moderation when it is switched on, and we keep records needed to handle these problems or to
+          establish or defend legal claims. Our interest is a directory people can trust. We count listing and shop
+          views and contact taps, and use Vercel Web Analytics, to understand how the directory is used and to give
+          sellers simple counts. We store agent and recruiter codes to know which brochures and recruiters brought
+          people to Rangach, and we remember on your device if you dismiss the install hint. We limit how often the AI
+          features can be used to prevent abuse, and admins send test emails to check that our emails work. You can
+          object to any use based on legitimate interests by writing to{" "}
+          <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-lake-dark hover:text-lake">
+            {CONTACT_EMAIL}
+          </a>
+          .
+        </p>
+        <p>
+          Legal obligation. We keep and use payment records, reports, and other data where we need them to meet a legal
+          duty, including a duty to keep records, to respond to a lawful request, or to act on fraud or a safety report.
+          We also respond to your requests to see, correct, or delete your personal data because the law requires us to
+          handle these requests.
         </p>
       </InfoSection>
 

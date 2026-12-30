@@ -169,6 +169,21 @@ test("privacy has no placeholder text and keeps the original retention sentence"
   );
 });
 
+test("privacy has our lawful basis section", async () => {
+  const privacy = renderToStaticMarkup(await PrivacyPage()).replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+  assert.match(privacy, /Our lawful basis/);
+  assert.match(privacy, /section 30 of the Kenya Data Protection Act 2019/);
+  const start = privacy.indexOf("Our lawful basis");
+  const end = privacy.indexOf("How long we keep it", start);
+  assert.ok(start >= 0 && end > start);
+  const section = privacy.slice(start, end);
+  for (const ground of ["Contract", "Consent", "Legitimate interests", "Legal obligation"]) {
+    assert.ok(section.includes(ground), ground);
+  }
+  assert.ok(section.includes("You can withdraw your consent at any time by writing to " + CONTACT_EMAIL + "."));
+  assert.doesNotMatch(section, /never carry paid promotions/);
+});
+
 test("faq and terms use checkout prices and do not hardcode them", async () => {
   const faq = renderToStaticMarkup(await FaqPage());
   const terms = renderToStaticMarkup(await TermsPage());
