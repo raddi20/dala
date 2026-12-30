@@ -201,12 +201,19 @@ export default function PrivacyPage() {
           announcement, to many accounts at once, immediately or at a later time they choose. It goes by default to
           active accounts, whether or not they have a shop. Suspended accounts, and internal, test, or invalid
           addresses, are left out. When an admin creates the broadcast, we save the list of recipients, with each
-          person’s name and email address. You are left off the list for later broadcasts if you stopped the Monday
-          note about shops you follow, using the “Stop these notes” link in that note, or if you unsubscribed from
-          shop visibility emails, using the Unsubscribe link in one of those emails. Either step also stops that other
-          email. Broadcast emails do not have their own unsubscribe link, and stopping the AI weekly tips does not stop
-          broadcasts. A broadcast whose list was saved before you unsubscribed may still be sent to you. These
-          unsubscribe steps are only available if you have received one of those other emails. You can also write to{" "}
+          person’s name and email address.
+        </p>
+        <p>
+          Every broadcast and announcement email, including scheduled broadcasts and admin test emails, has an
+          Unsubscribe link in both the HTML and plain-text versions. This link works without signing in and stops only
+          broadcasts and announcements. It does not stop the Monday note about shops you follow or seller-tip emails.
+          You will also be left out of broadcasts if you stopped the Monday note, using the “Stop these notes” link in
+          that note, or if you unsubscribed from shop visibility emails, using the Unsubscribe link in one of those
+          emails. Stopping the AI weekly tips does not stop broadcasts. We leave unsubscribed people off new recipient
+          lists. Before we send a broadcast to each person, whether it is scheduled or sent by an admin, we check again
+          and skip them if they unsubscribed from broadcasts, stopped the Monday note, or unsubscribed from shop
+          visibility emails, or if their account is suspended or deleted or their account email address has changed.
+          You can also write to{" "}
           <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-lake-dark hover:text-lake">
             {CONTACT_EMAIL}
           </a>{" "}
@@ -247,13 +254,17 @@ export default function PrivacyPage() {
           finish a broadcast and to avoid sending the same broadcast twice.
         </p>
         <p>
-          We have not set an automatic deletion date for weekly AI seller tips or broadcast records. Unsubscribing
-          stops future emails but does not delete these records. Deleting an account does not automatically delete
-          them. Write to{" "}
+          While your account exists, we have not set an automatic deletion date for weekly AI seller tips or broadcast
+          records. Unsubscribing stops future emails but does not delete these records. We keep your broadcast
+          unsubscribe choice so that we do not send you more broadcasts. When we delete your account, we delete your
+          weekly AI seller tips, your broadcast recipient records, your email preferences, your password-reset tokens,
+          and the other email records for your account. If the deleted account belonged
+          to an admin, the broadcasts they created remain for the other recipients, but we remove that admin’s
+          identifier and email address from those broadcasts. Write to{" "}
           <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-lake-dark hover:text-lake">
             {CONTACT_EMAIL}
           </a>{" "}
-          if you want them deleted.
+          if you want your account or these records deleted.
         </p>
         <p>
           Accounts, listings, photos, shop pages, payment records, and AI listing drafts stay while the account is in
@@ -273,6 +284,8 @@ export default function PrivacyPage() {
           interests, including the view and tap counts. You can withdraw consent for optional AI drafts.
           You can unsubscribe from seller-tip emails at any time using the link in each email.
           You can also stop the AI weekly tips under Your week.
+          You can unsubscribe from broadcasts and announcements at any time using the Unsubscribe link in each of
+          those emails.
         </p>
         <p>
           You can edit your profile, shop, and listings while you are signed in. There is not yet a button that

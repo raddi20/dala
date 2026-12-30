@@ -135,7 +135,9 @@ test("privacy describes seller-tip emails as sent by default with separate unsub
 test("privacy describes broadcasts, all email types, AI seller-tip data, and email record retention", async () => {
   const privacy = renderToStaticMarkup(await PrivacyPage()).replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
   assert.match(privacy, /Announcements from Rangach/);
-  assert.match(privacy, /Broadcast emails do not have their own unsubscribe link/);
+  assert.match(privacy, /Every broadcast and announcement email, including scheduled broadcasts and admin test emails, has an Unsubscribe link/);
+  assert.match(privacy, /Before we send a broadcast to each person, whether it is scheduled or sent by an admin, we check again/);
+  assert.doesNotMatch(privacy, /Broadcast emails do not have their own unsubscribe link|may still be sent to you/);
   assert.match(privacy, /to ask us to stop sending you broadcasts/);
   for (const phrase of [
     "password-reset emails",
@@ -148,8 +150,9 @@ test("privacy describes broadcasts, all email types, AI seller-tip data, and ema
     assert.ok(privacy.includes(phrase), phrase);
   }
   assert.match(privacy, /By default, unless you unsubscribe from these tips, we send the AI service numbers about your shop/);
-  assert.match(privacy, /We have not set an automatic deletion date for weekly AI seller tips or broadcast records/);
-  assert.match(privacy, /Deleting an account does not automatically delete them/);
+  assert.match(privacy, /While your account exists, we have not set an automatic deletion date for weekly AI seller tips or broadcast records/);
+  assert.match(privacy, /When we delete your account, we delete your weekly AI seller tips, your broadcast recipient records, your email preferences/);
+  assert.doesNotMatch(privacy, /Deleting an account does not automatically delete them/);
 });
 
 test("privacy has no placeholder text and keeps the original retention sentence", async () => {
@@ -162,7 +165,7 @@ test("privacy has no placeholder text and keeps the original retention sentence"
   );
   assert.ok(privacy.includes("You can also write to " + CONTACT_EMAIL + " to ask us to stop sending you broadcasts."));
   assert.ok(
-    privacy.includes("Deleting an account does not automatically delete them. Write to " + CONTACT_EMAIL + " if you want them deleted."),
+    privacy.includes("Write to " + CONTACT_EMAIL + " if you want your account or these records deleted."),
   );
 });
 
